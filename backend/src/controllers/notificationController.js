@@ -2,13 +2,20 @@ import { Notification } from '../models/Notification.js';
 import { User } from '../models/User.js';
 import { sendTestSms, validateIndianMobile } from '../services/smsService.js';
 
-// @desc    Get all notifications for admin
+// @desc    Get all notifications for admin (supports unreadOnly filtering)
 // @route   GET /api/notifications
 // @access  Private (Admin)
 export const getNotifications = async (req, res) => {
   try {
     const limit = parseInt(req.query.limit, 10) || 50;
-    const notifications = await Notification.find()
+    const filter = {};
+
+    // Filter to only show unread/active notifications when requested
+    if (req.query.unreadOnly === 'true' || req.query.status === 'unread') {
+      filter.isRead = false;
+    }
+
+    const notifications = await Notification.find(filter)
       .sort({ createdAt: -1 })
       .limit(limit);
 

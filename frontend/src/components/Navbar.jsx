@@ -8,6 +8,7 @@ import {
   Globe,
   Bell,
   CheckCheck,
+  Check,
   Settings,
   Phone,
   Mail,
@@ -39,13 +40,13 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch Booking Notifications
+  // Fetch Latest Unread Booking Notifications
   const fetchNotifications = async () => {
     try {
-      const res = await api.get('/notifications?limit=10');
+      const res = await api.get('/notifications?unreadOnly=true&limit=15');
       if (res.success) {
         setNotifications(res.data || []);
-        setUnreadCount(res.unreadCount || 0);
+        setUnreadCount(res.unreadCount ?? (res.data ? res.data.length : 0));
       }
     } catch (e) {
       // Ignore if not logged in
@@ -73,23 +74,22 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
     try {
       await api.put('/notifications/read-all');
       setUnreadCount(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setNotifications([]);
     } catch (e) {
       console.error(e);
     }
   };
 
   const handleNotificationClick = async (notif) => {
-    if (!notif.isRead) {
-      try {
+    try {
+      if (!notif.isRead) {
         await api.put(`/notifications/${notif._id}/read`);
         setUnreadCount((c) => Math.max(0, c - 1));
-        setNotifications((prev) =>
-          prev.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n))
-        );
-      } catch (e) {
-        console.error(e);
       }
+      // Immediately remove read notification from dropdown
+      setNotifications((prev) => prev.filter((n) => n._id !== notif._id));
+    } catch (e) {
+      console.error(e);
     }
     setShowNotifDropdown(false);
     if (setActiveTab) setActiveTab('bookings');
@@ -239,16 +239,34 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
                 {notifications.length === 0 ? (
                   <div
                     style={{
-                      padding: '30px 16px',
+                      padding: '36px 16px',
                       textAlign: 'center',
                       color: '#94a3b8',
                       fontSize: '13px',
                     }}
                   >
-                    <p style={{ margin: '0 0 4px', fontWeight: '600', color: '#e2e8f0' }}>
-                      No Booking Alerts
+                    <div
+                      style={{
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '50%',
+                        background: 'rgba(16, 185, 129, 0.15)',
+                        border: '1px solid rgba(16, 185, 129, 0.3)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        margin: '0 auto 12px',
+                        color: '#10b981',
+                      }}
+                    >
+                      <CheckCheck size={22} />
+                    </div>
+                    <p style={{ margin: '0 0 4px', fontWeight: '700', color: '#f8fafc', fontSize: '13.5px' }}>
+                      No New Booking Alerts
                     </p>
-                    <small>Customer bookings will notify you here instantly.</small>
+                    <small style={{ color: '#94a3b8', fontSize: '11.5px', lineHeight: '1.5', display: 'block' }}>
+                      All caught up! Only new customer bookings will appear here.
+                    </small>
                   </div>
                 ) : (
                   notifications.map((notif) => (
@@ -258,9 +276,15 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
                       style={{
                         padding: '12px 16px',
                         borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-                        background: notif.isRead ? 'transparent' : 'rgba(249, 115, 22, 0.06)',
+                        background: 'rgba(249, 115, 22, 0.05)',
                         cursor: 'pointer',
                         transition: 'background 0.15s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(249, 115, 22, 0.1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'rgba(249, 115, 22, 0.05)';
                       }}
                     >
                       <div
@@ -268,20 +292,75 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          marginBottom: '4px',
+                          marginBottom: '6px',
                         }}
                       >
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#f8fafc' }}>
-                          {notif.customerName || 'Customer'}
-                        </span>
-                        <span style={{ fontSize: '10px', color: '#94a3b8' }}>
-                          {notif.createdAt
-                            ? new Date(notif.createdAt).toLocaleTimeString('en-IN', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })
-                            : 'Now'}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            style={{
+                              width: '7px',
+                              height: '7px',
+                              borderRadius: '50%',
+                              background: '#f97316',
+                              display: 'inline-block',
+                              boxShadow: '0 0 8px rgba(249, 115, 22, 0.6)',
+                            }}
+                          ></span>
+                          <span style={{ fontSize: '13px', fontWeight: '700', color: '#f8fafc' }}>
+                            {notif.customerName || 'Customer'}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '10px', color: '#94a3b8' }}>
+                            {notif.createdAt
+                              ? new Date(notif.createdAt).toLocaleTimeString('en-IN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : 'Now'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                await api.put(`/notifications/${notif._id}/read`);
+                                setUnreadCount((c) => Math.max(0, c - 1));
+                                setNotifications((prev) => prev.filter((n) => n._id !== notif._id));
+                              } catch (err) {
+                                console.error(err);
+                              }
+                            }}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '2px',
+                              fontSize: '10px',
+                              fontWeight: '600',
+                              color: '#94a3b8',
+                              background: 'rgba(255, 255, 255, 0.05)',
+                              border: '1px solid rgba(255, 255, 255, 0.12)',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.color = '#10b981';
+                              e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+                              e.currentTarget.style.background = 'rgba(16, 185, 129, 0.15)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.color = '#94a3b8';
+                              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+                              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                            }}
+                            title="Mark as read & dismiss"
+                          >
+                            <Check size={11} />
+                            <span>Read</span>
+                          </button>
+                        </div>
                       </div>
 
                       <div
