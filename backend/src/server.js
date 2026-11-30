@@ -26,6 +26,7 @@ import bookingRoutes from './routes/bookingRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import inquiryRoutes from './routes/inquiryRoutes.js';
 
 dotenv.config();
 
@@ -91,11 +92,13 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/inquiries', inquiryRoutes);
 
 // Dual-route compatibility: support direct top-level calls (e.g. /auth/login or /health)
 app.use('/auth', authRoutes);
 app.use('/health', healthRoutes);
 app.use('/admin', adminRoutes);
+app.use('/inquiries', inquiryRoutes);
 
 // Root greeting & status
 app.get('/', (req, res) => {

@@ -22,6 +22,7 @@ const ServiceCentres = lazy(() => import('./pages/ServiceCentres'));
 const Reports = lazy(() => import('./pages/Reports'));
 const ServiceHistory = lazy(() => import('./pages/ServiceHistory'));
 const AdminProfile = lazy(() => import('./pages/AdminProfile'));
+const Inquiries = lazy(() => import('./pages/Inquiries'));
 
 const pageTitles = {
   dashboard: {
@@ -35,6 +36,10 @@ const pageTitles = {
   bookings: {
     title: 'Service Bookings & Job Cards',
     subtitle: 'Advance service workflow: Booked ➔ Inspection ➔ In Progress ➔ Completed',
+  },
+  inquiries: {
+    title: 'Customer Inquiries & Messages',
+    subtitle: 'Review, follow up, and manage direct inquiries submitted from the customer website',
   },
   vehicles: {
     title: 'Multi-Brand Vehicle Fleet',
@@ -151,6 +156,7 @@ function AdminDashboardLayout({ defaultTab }) {
             {activeTab === 'dashboard' && <Dashboard setActiveTab={handleTabChange} />}
             {activeTab === 'profile' && <AdminProfile />}
             {activeTab === 'bookings' && <Bookings />}
+            {activeTab === 'inquiries' && <Inquiries />}
             {activeTab === 'customers' && <Customers />}
             {activeTab === 'services' && <Services />}
             {activeTab === 'inventory' && <Inventory />}
@@ -191,6 +197,7 @@ export default function App() {
           <Route path="/admin/dashboard" element={<AdminDashboardLayout defaultTab="dashboard" />} />
           <Route path="/admin/profile" element={<AdminDashboardLayout defaultTab="profile" />} />
           <Route path="/admin/bookings" element={<AdminDashboardLayout defaultTab="bookings" />} />
+          <Route path="/admin/inquiries" element={<AdminDashboardLayout defaultTab="inquiries" />} />
           <Route path="/admin/customers" element={<AdminDashboardLayout defaultTab="customers" />} />
           <Route path="/admin/services" element={<AdminDashboardLayout defaultTab="services" />} />
           <Route path="/admin/inventory" element={<AdminDashboardLayout defaultTab="inventory" />} />

@@ -10,6 +10,7 @@ import {
   Wrench,
   History,
   UserCheck,
+  MessageSquare,
 } from 'lucide-react';
 
 const navItems = [
@@ -17,6 +18,7 @@ const navItems = [
   { id: 'profile', path: '/admin/profile', label: 'Admin Profile & Settings', icon: UserCheck, section: 'Core' },
   { id: 'bookings', path: '/admin/bookings', label: 'Service Bookings', icon: CalendarCheck, section: 'Operations' },
   { id: 'customers', path: '/admin/customers', label: 'Customers', icon: Users, section: 'Operations' },
+  { id: 'inquiries', path: '/admin/inquiries', label: 'Customer Inquiries', icon: MessageSquare, section: 'Operations' },
   { id: 'services', path: '/admin/services', label: 'Service Packages', icon: Wrench, section: 'Catalog' },
   { id: 'inventory', path: '/admin/inventory', label: 'Spare Parts Inventory', icon: Package, section: 'Catalog' },
   { id: 'history', path: '/admin/history', label: 'Service History', icon: History, section: 'Analytics' },

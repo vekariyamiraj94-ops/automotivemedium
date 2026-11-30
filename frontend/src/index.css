@@ -1988,6 +1988,12 @@ code {
   background: rgba(255, 255, 255, 0.05);
 }
 
+.public-nav-item.active {
+  color: #f97316 !important;
+  background: rgba(249, 115, 22, 0.12) !important;
+  font-weight: 700 !important;
+}
+
 .public-nav-item::after {
   content: '';
   position: absolute;
@@ -1998,11 +2004,13 @@ code {
   height: 2px;
   background: #f97316;
   border-radius: 2px;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, width 0.2s ease;
 }
 
-.public-nav-item:hover::after {
+.public-nav-item:hover::after,
+.public-nav-item.active::after {
   transform: translateX(-50%) scaleX(1);
+  width: 24px;
 }
 
 .public-header-actions {
@@ -2087,8 +2095,15 @@ code {
   font-family: inherit;
 }
 
-.public-mobile-item:hover {
+.public-mobile-item:hover,
+.public-mobile-item.active {
   color: #f97316;
+}
+
+.public-mobile-item.active {
+  font-weight: 700;
+  padding-left: 8px;
+  border-left: 3px solid #f97316;
 }
 
 /* --- Hero Section & Cinematic Car Showcase --- */

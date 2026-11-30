@@ -6,6 +6,8 @@ export default function ContactSection() {
   const [centres, setCentres] = useState([]);
   const [selectedCentre, setSelectedCentre] = useState(null);
   const [messageSent, setMessageSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [contactForm, setContactForm] = useState({
     name: '',
     phone: '',
@@ -25,10 +27,34 @@ export default function ContactSection() {
       .catch((err) => console.error('Error fetching service centres:', err));
   }, []);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessageSent(true);
-    setContactForm({ name: '', phone: '', email: '', message: '' });
+    setErrorMsg('');
+
+    const cleanPhone = (contactForm.phone || '').replace(/[^0-9]/g, '');
+    if (cleanPhone.length !== 10) {
+      setErrorMsg('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      await api.post('/inquiries', {
+        name: contactForm.name.trim(),
+        phone: contactForm.phone.trim(),
+        email: contactForm.email.trim(),
+        message: contactForm.message.trim(),
+        serviceCentre: selectedCentre?._id || null,
+        serviceCentreName: activeCentre.name || '',
+      });
+
+      setMessageSent(true);
+      setContactForm({ name: '', phone: '', email: '', message: '' });
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to submit inquiry. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const activeCentre = selectedCentre || {
@@ -151,6 +177,25 @@ export default function ContactSection() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="contact-form">
+                {errorMsg && (
+                  <div
+                    style={{
+                      background: 'rgba(239, 68, 68, 0.15)',
+                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      color: '#f87171',
+                      padding: '10px 14px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      marginBottom: '16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <ShieldAlert size={16} />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
                 <div className="form-group">
                   <label>Your Name *</label>
                   <input
@@ -200,9 +245,20 @@ export default function ContactSection() {
                   ></textarea>
                 </div>
 
-                <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                  <Send size={15} />
-                  <span>Submit Inquiry</span>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  {submitting ? (
+                    <span className="spinner-sm"></span>
+                  ) : (
+                    <>
+                      <Send size={15} />
+                      <span>Submit Inquiry</span>
+                    </>
+                  )}
                 </button>
               </form>
             )}
