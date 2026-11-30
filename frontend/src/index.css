@@ -2846,37 +2846,53 @@ code {
 }
 
 .booking-success-box {
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 16px;
-  padding: 32px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 18px;
+  padding: 38px 24px;
   text-align: center;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45), 0 0 30px rgba(16, 185, 129, 0.15);
+  animation: fadeInBookingSuccess 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeInBookingSuccess {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .success-icon-wrap {
-  width: 64px;
-  height: 64px;
-  background: rgba(16, 185, 129, 0.2);
+  width: 68px;
+  height: 68px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.4);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 16px;
   color: #10b981;
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+  box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
 }
 
 .booking-ticket-summary {
-  max-width: 460px;
+  max-width: 480px;
   margin: 22px auto;
   background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 18px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   text-align: left;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .ticket-item {

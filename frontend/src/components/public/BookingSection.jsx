@@ -211,15 +211,23 @@ export default function BookingSection({ preselectedService }) {
 
       const res = await api.post('/bookings', payload);
 
-      if (res.data?.success || res.status === 201) {
-        const created = res.data.data;
+      // Handle both axios-unwrapped response (res.success, res.data) and standard response
+      const bookingRecord = res?.data || res;
+      const isSuccess =
+        res?.success === true ||
+        res?.data?.success === true ||
+        res?.status === 201 ||
+        Boolean(bookingRecord?._id) ||
+        Boolean(bookingRecord?.customerName);
+
+      if (isSuccess) {
         setBookingSuccessData({
-          bookingNumber: created.bookingNumber,
-          customerName: created.customerName,
-          vehicleName: created.vehicleName,
-          vehicleNumber: created.vehicleNumber,
-          bookingDate: created.bookingDate || created.scheduledDate,
-          serviceType: created.serviceType,
+          customerName: bookingRecord.customerName || payload.customerName,
+          phoneNumber: cleanPhone,
+          vehicleName: bookingRecord.vehicleName || payload.vehicleName,
+          vehicleNumber: bookingRecord.vehicleNumber || payload.vehicleNumber,
+          bookingDate: bookingRecord.bookingDate || bookingRecord.scheduledDate || payload.bookingDate,
+          serviceType: bookingRecord.serviceType || payload.serviceType,
         });
 
         // Reset form
@@ -230,6 +238,19 @@ export default function BookingSection({ preselectedService }) {
           vehicleNumber: '',
           bookingDate: new Date().toISOString().split('T')[0],
           serviceType: 'General Service',
+        });
+
+        // Smooth scroll to confirmation view
+        setTimeout(() => {
+          const target = document.getElementById('book-service');
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 80);
+      } else {
+        setAlert({
+          type: 'error',
+          message: res?.message || 'Booking submission could not be completed. Please try again.',
         });
       }
     } catch (err) {
@@ -287,10 +308,35 @@ export default function BookingSection({ preselectedService }) {
           {bookingSuccessData && (
             <div className="booking-success-box">
               <div className="success-icon-wrap">
-                <CheckCircle2 size={36} color="#10b981" />
+                <CheckCircle2 size={38} color="#10b981" />
               </div>
-              <h3>Service Intake Booked Successfully!</h3>
-              <p>Your workshop job intake ticket has been generated.</p>
+
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'rgba(16, 185, 129, 0.15)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  color: '#10b981',
+                  borderRadius: '20px',
+                  padding: '5px 16px',
+                  fontSize: '12px',
+                  fontWeight: '700',
+                  marginBottom: '14px',
+                  letterSpacing: '0.4px',
+                }}
+              >
+                <Sparkles size={13} color="#10b981" />
+                <span>BOOKING CONFIRMED • बुकिंग कन्फर्म हो गई है</span>
+              </div>
+
+              <h3 style={{ fontSize: '26px', fontWeight: '800', color: '#ffffff', marginBottom: '8px' }}>
+                Your Service Booking is Confirmed!
+              </h3>
+              <p style={{ color: '#cbd5e1', fontSize: '14.5px', maxWidth: '520px', margin: '0 auto 20px', lineHeight: '1.6' }}>
+                Aapki car service booking successfully confirm ho gayi hai. Our master mechanic and service advisor will contact you on <strong>+91 {bookingSuccessData.phoneNumber}</strong>.
+              </p>
               
               <div className="booking-ticket-summary">
                 <div className="ticket-item">
@@ -298,7 +344,11 @@ export default function BookingSection({ preselectedService }) {
                   <strong>{bookingSuccessData.customerName}</strong>
                 </div>
                 <div className="ticket-item">
-                  <span>Vehicle:</span>
+                  <span>Contact Mobile:</span>
+                  <strong>+91 {bookingSuccessData.phoneNumber}</strong>
+                </div>
+                <div className="ticket-item">
+                  <span>Vehicle &amp; Number Plate:</span>
                   <strong>{bookingSuccessData.vehicleName} ({bookingSuccessData.vehicleNumber})</strong>
                 </div>
                 <div className="ticket-item">
@@ -306,18 +356,27 @@ export default function BookingSection({ preselectedService }) {
                   <strong>{new Date(bookingSuccessData.bookingDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
                 </div>
                 <div className="ticket-item">
-                  <span>Service Package:</span>
-                  <strong style={{ color: '#38bdf8' }}>{bookingSuccessData.serviceType}</strong>
+                  <span>Selected Service:</span>
+                  <strong style={{ color: '#f97316' }}>{bookingSuccessData.serviceType}</strong>
+                </div>
+                <div className="ticket-item" style={{ borderTop: '1px dashed rgba(255, 255, 255, 0.15)', paddingTop: '10px', marginTop: '4px' }}>
+                  <span>Booking Status:</span>
+                  <strong style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <CheckCircle2 size={15} /> Confirmed (Active Intake)
+                  </strong>
                 </div>
               </div>
 
-              <button
-                className="btn btn-secondary"
-                style={{ marginTop: '16px' }}
-                onClick={() => setBookingSuccessData(null)}
-              >
-                Book Another Car Service
-              </button>
+              <div style={{ marginTop: '24px', display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setBookingSuccessData(null)}
+                >
+                  <CalendarCheck size={16} />
+                  <span>Book Another Car Service</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -653,11 +712,11 @@ export default function BookingSection({ preselectedService }) {
                   {submitting ? (
                     <>
                       <Loader2 size={16} className="spin" />
-                      <span>Confirming Service Intake...</span>
+                      <span>Confirming Booking...</span>
                     </>
                   ) : (
                     <>
-                      <span>Confirm Booking Intake</span>
+                      <span>Confirm Booking</span>
                       <ArrowRight size={16} />
                     </>
                   )}
