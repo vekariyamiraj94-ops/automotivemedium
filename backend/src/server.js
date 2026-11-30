@@ -66,7 +66,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
   })
 );
 
@@ -78,7 +78,7 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
 
-// API Routes
+// API Routes (Mounted under /api)
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/brands', brandRoutes);
@@ -91,6 +91,11 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notifications', notificationRoutes);
+
+// Dual-route compatibility: support direct top-level calls (e.g. /auth/login or /health)
+app.use('/auth', authRoutes);
+app.use('/health', healthRoutes);
+app.use('/admin', adminRoutes);
 
 // Root greeting & status
 app.get('/', (req, res) => {
