@@ -1,6 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { Package, AlertCircle, Plus, Search, CheckCircle2, X, Edit, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  Package,
+  AlertCircle,
+  Plus,
+  Search,
+  CheckCircle2,
+  X,
+  Edit,
+  Trash2,
+  ChevronDown,
+  Building2,
+  Truck,
+  Check,
+} from 'lucide-react';
 import api from '../services/api';
+
+const DEFAULT_SUPPLIERS = [
+  'Automotive Genuine Spares Ltd',
+  'Bosch Automotive',
+  'Brembo Aftermarket',
+  'Castrol India Ltd',
+  'Denso Corporation India',
+  'Endurance Technologies',
+  'Exide Industries',
+  'Gabriel India',
+  'Lucas TVS Ltd',
+  'Lumax Auto Technologies',
+  'Mahle Aftermarket India',
+  'Mann+Hummel India',
+  'Minda Corporation Ltd',
+  'Motul India',
+  'NGK Spark Plugs',
+  'Purolator India',
+  'Subros Limited',
+  'Valeo India',
+];
 
 export default function Inventory() {
   const [parts, setParts] = useState([]);
@@ -12,6 +46,10 @@ export default function Inventory() {
   const [editingId, setEditingId] = useState(null);
   const [alert, setAlert] = useState({ type: '', message: '' });
 
+  // Supplier Autocomplete & Dropdown State
+  const [supplierDropdownOpen, setSupplierDropdownOpen] = useState(false);
+  const supplierWrapperRef = useRef(null);
+
   const [formData, setFormData] = useState({
     partNumber: '',
     name: '',
@@ -20,8 +58,39 @@ export default function Inventory() {
     sellingPrice: 850,
     stockQuantity: 20,
     minReorderThreshold: 5,
-    supplier: 'Automotive Genuine Spares Ltd',
+    supplier: '',
   });
+
+  // Collect unique suppliers from database parts + default curated list
+  const allSuppliers = useMemo(() => {
+    const partsSuppliers = Array.isArray(parts)
+      ? parts.map((p) => p.supplier).filter(Boolean)
+      : [];
+    const set = new Set([...DEFAULT_SUPPLIERS, ...partsSuppliers]);
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [parts]);
+
+  // Filtered suppliers based on current user input (live suggestions)
+  const filteredSuppliers = useMemo(() => {
+    const query = (formData.supplier || '').trim().toLowerCase();
+    if (!query) return allSuppliers;
+    return allSuppliers.filter((s) => s.toLowerCase().includes(query));
+  }, [allSuppliers, formData.supplier]);
+
+  const isExactSupplierMatch = allSuppliers.some(
+    (s) => s.toLowerCase() === (formData.supplier || '').trim().toLowerCase()
+  );
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (supplierWrapperRef.current && !supplierWrapperRef.current.contains(e.target)) {
+        setSupplierDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   const fetchInventory = async () => {
     try {
@@ -61,8 +130,9 @@ export default function Inventory() {
       sellingPrice: 850,
       stockQuantity: 20,
       minReorderThreshold: 5,
-      supplier: 'Automotive Genuine Spares Ltd',
+      supplier: '',
     });
+    setSupplierDropdownOpen(false);
     setIsModalOpen(true);
   };
 
@@ -76,8 +146,9 @@ export default function Inventory() {
       sellingPrice: part.sellingPrice || 0,
       stockQuantity: part.stockQuantity || 0,
       minReorderThreshold: part.minReorderThreshold || 5,
-      supplier: part.supplier || 'Automotive Genuine Spares Ltd',
+      supplier: part.supplier || '',
     });
+    setSupplierDropdownOpen(false);
     setIsModalOpen(true);
   };
 
@@ -280,7 +351,16 @@ export default function Inventory() {
               </button>
             </div>
             <form onSubmit={handleSubmit}>
-              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div
+                className="modal-body"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px',
+                  paddingBottom: supplierDropdownOpen ? '160px' : '24px',
+                  transition: 'padding-bottom 0.15s ease',
+                }}
+              >
                 <div className="form-group">
                   <label>Part Number / SKU *</label>
                   <input
@@ -362,15 +442,247 @@ export default function Inventory() {
                     />
                   </div>
                 </div>
-                <div className="form-group">
-                  <label>Supplier Details</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="e.g. Bosch Authorized Distributor"
-                    value={formData.supplier}
-                    onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
-                  />
+
+                {/* Supplier Details with Down Scroll and Search Suggestions */}
+                <div
+                  className="form-group"
+                  ref={supplierWrapperRef}
+                  style={{ position: 'relative', marginBottom: '8px' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <label style={{ margin: 0, fontWeight: '600', fontSize: '13.5px', color: '#ffffff' }}>
+                      Supplier Details
+                    </label>
+                    <span style={{ fontSize: '11px', color: '#cbd5e1' }}>
+                      {allSuppliers.length} Verified Suppliers
+                    </span>
+                  </div>
+
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <Building2
+                      size={15}
+                      style={{
+                        position: 'absolute',
+                        left: '12px',
+                        color: '#64748b',
+                        pointerEvents: 'none',
+                        zIndex: 2,
+                      }}
+                    />
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Select or type supplier name..."
+                      style={{
+                        paddingLeft: '34px',
+                        paddingRight: '64px',
+                        fontSize: '13.5px',
+                        borderColor: supplierDropdownOpen ? 'var(--primary)' : undefined,
+                        boxShadow: supplierDropdownOpen ? '0 0 0 3px rgba(37, 99, 235, 0.12)' : undefined,
+                      }}
+                      value={formData.supplier}
+                      onFocus={() => setSupplierDropdownOpen(true)}
+                      onClick={() => setSupplierDropdownOpen(true)}
+                      onChange={(e) => {
+                        setFormData({ ...formData, supplier: e.target.value });
+                        setSupplierDropdownOpen(true);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setSupplierDropdownOpen(false);
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        right: '8px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        zIndex: 3,
+                      }}
+                    >
+                      {formData.supplier && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormData({ ...formData, supplier: '' });
+                            setSupplierDropdownOpen(true);
+                          }}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#94a3b8',
+                            cursor: 'pointer',
+                            padding: '4px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            borderRadius: '4px',
+                          }}
+                          title="Clear supplier"
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSupplierDropdownOpen((prev) => !prev)}
+                        style={{
+                          background: supplierDropdownOpen ? 'rgba(255, 255, 255, 0.1)' : 'none',
+                          border: 'none',
+                          color: '#cbd5e1',
+                          cursor: 'pointer',
+                          padding: '5px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          borderRadius: '6px',
+                          transition: 'all 0.15s ease',
+                          transform: supplierDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        }}
+                        title={supplierDropdownOpen ? 'Close suppliers list' : 'View all suppliers dropdown'}
+                      >
+                        <ChevronDown size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Down Scrollable Dropdown List with Live Suggestions */}
+                  {supplierDropdownOpen && (
+                    <div
+                      className="autocomplete-dropdown"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 4px)',
+                        left: 0,
+                        right: 0,
+                        maxHeight: '220px',
+                        overflowY: 'auto',
+                        zIndex: 1100,
+                        background: '#ffffff',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: '8px',
+                        boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.18), 0 4px 6px -2px rgba(15, 23, 42, 0.05)',
+                        padding: '6px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          padding: '6px 10px',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          color: '#64748b',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px',
+                          borderBottom: '1px solid #f1f5f9',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <span>
+                          {formData.supplier?.trim() ? 'Matching Suggestions' : 'All Suppliers (Scroll to view)'}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '10.5px',
+                            background: '#eff6ff',
+                            color: '#1d4ed8',
+                            padding: '1px 7px',
+                            borderRadius: '10px',
+                            fontWeight: '700',
+                          }}
+                        >
+                          {filteredSuppliers.length}
+                        </span>
+                      </div>
+
+                      {/* Custom typed supplier option if not exact match */}
+                      {formData.supplier?.trim() && !isExactSupplierMatch && (
+                        <div
+                          className="autocomplete-item"
+                          style={{
+                            background: '#f0fdf4',
+                            border: '1px dashed #86efac',
+                            borderRadius: '6px',
+                            margin: '4px 0',
+                            padding: '8px 10px',
+                            cursor: 'pointer',
+                          }}
+                          onClick={() => setSupplierDropdownOpen(false)}
+                        >
+                          <div className="autocomplete-primary" style={{ fontSize: '12.5px', color: '#16a34a', gap: '6px' }}>
+                            <Plus size={14} />
+                            <span>Use custom: <strong>"{formData.supplier}"</strong></span>
+                          </div>
+                          <span style={{ fontSize: '10px', color: '#16a34a', fontWeight: '700' }}>Custom</span>
+                        </div>
+                      )}
+
+                      {filteredSuppliers.length > 0 ? (
+                        filteredSuppliers.map((sup) => {
+                          const isSelected = formData.supplier === sup;
+                          const query = (formData.supplier || '').trim().toLowerCase();
+                          const matchIndex = query ? sup.toLowerCase().indexOf(query) : -1;
+
+                          return (
+                            <div
+                              key={sup}
+                              className={`autocomplete-item ${isSelected ? 'active' : ''}`}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '8px 10px',
+                                borderRadius: '6px',
+                                cursor: 'pointer',
+                                background: isSelected ? '#eff6ff' : 'transparent',
+                                transition: 'all 0.12s ease',
+                              }}
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setFormData((prev) => ({ ...prev, supplier: sup }));
+                                setSupplierDropdownOpen(false);
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <Truck size={14} color={isSelected ? '#f97316' : '#94a3b8'} />
+                                <span
+                                  style={{
+                                    fontSize: '13px',
+                                    fontWeight: isSelected ? '700' : '500',
+                                    color: isSelected ? '#f97316' : '#ffffff',
+                                  }}
+                                >
+                                  {matchIndex !== -1 && query ? (
+                                    <>
+                                      {sup.substring(0, matchIndex)}
+                                      <strong style={{ color: '#f97316', textDecoration: 'underline' }}>
+                                        {sup.substring(matchIndex, matchIndex + query.length)}
+                                      </strong>
+                                      {sup.substring(matchIndex + query.length)}
+                                    </>
+                                  ) : (
+                                    sup
+                                  )}
+                                </span>
+                              </div>
+                              {isSelected && <Check size={14} color="#f97316" />}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div
+                          style={{
+                            padding: '14px 10px',
+                            textAlign: 'center',
+                            color: '#94a3b8',
+                            fontSize: '12.5px',
+                          }}
+                        >
+                          No pre-listed supplier matching "{formData.supplier}"
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="modal-footer" style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>

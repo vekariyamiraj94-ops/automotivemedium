@@ -38,57 +38,18 @@ const seedDatabase = async () => {
       Booking.deleteMany({}),
     ]);
 
-    console.log('🌱 Seeding Service Centres...');
+    console.log('🌱 Seeding Single Primary Service Centre...');
     const serviceCentres = await ServiceCentre.insertMany([
       {
-        name: 'Mumbai Central Auto Hub',
-        code: 'SC-MUM-01',
-        city: 'Mumbai',
-        address: 'Worli Industrial Estate, Dr Annie Besant Rd, Worli',
-        phone: '+91 98200 11223',
-        email: 'mumbai@automotivemedium.com',
-        capacityBays: 16,
-        activeMechanics: 10,
-      },
-      {
-        name: 'Pune Hinjewadi Workshop',
-        code: 'SC-PUN-02',
-        city: 'Pune',
-        address: 'Phase 1, Hinjewadi Rajiv Gandhi Infotech Park',
-        phone: '+91 98200 22334',
-        email: 'pune@automotivemedium.com',
-        capacityBays: 12,
-        activeMechanics: 8,
-      },
-      {
-        name: 'Ahmedabad SG Highway Express Bay',
-        code: 'SC-AHM-03',
+        name: 'Automotivemedium Central Service Centre',
+        code: 'SC-MAIN-01',
         city: 'Ahmedabad',
-        address: 'Near Iskcon Cross Roads, SG Highway',
-        phone: '+91 98200 33445',
-        email: 'ahmedabad@automotivemedium.com',
-        capacityBays: 14,
-        activeMechanics: 9,
-      },
-      {
-        name: 'Bengaluru Whitefield Service Center',
-        code: 'SC-BLR-04',
-        city: 'Bengaluru',
-        address: 'ITPL Main Rd, Kundalahalli, Brookefield',
-        phone: '+91 98200 44556',
-        email: 'bengaluru@automotivemedium.com',
-        capacityBays: 18,
-        activeMechanics: 12,
-      },
-      {
-        name: 'Delhi NCR Mega Workshop',
-        code: 'SC-DEL-05',
-        city: 'Delhi',
-        address: 'Okhla Phase III, Industrial Area',
-        phone: '+91 98200 55667',
-        email: 'delhi@automotivemedium.com',
+        address: 'Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat',
+        phone: '+91 98200 11223',
+        email: 'workshop@automotivemedium.com',
         capacityBays: 20,
-        activeMechanics: 14,
+        activeMechanics: 15,
+        isActive: true,
       },
     ]);
 
@@ -491,7 +452,7 @@ const seedDatabase = async () => {
         bookingNumber: 'BK-2026-0002',
         customer: customers[1]._id,
         vehicle: vehicles[1]._id, // Nexon EV
-        serviceCentre: serviceCentres[1]._id,
+        serviceCentre: serviceCentres[0]._id,
         servicePackages: [
           { package: servicePackages[1]._id, name: servicePackages[1].name, price: 1899 },
           { package: servicePackages[3]._id, name: servicePackages[3].name, price: 1299 },
@@ -517,7 +478,7 @@ const seedDatabase = async () => {
         bookingNumber: 'BK-2026-0003',
         customer: customers[2]._id,
         vehicle: vehicles[2]._id, // Creta
-        serviceCentre: serviceCentres[2]._id,
+        serviceCentre: serviceCentres[0]._id,
         servicePackages: [
           { package: servicePackages[0]._id, name: servicePackages[0].name, price: 3499 },
           { package: servicePackages[2]._id, name: servicePackages[2].name, price: 2499 },
@@ -544,7 +505,7 @@ const seedDatabase = async () => {
         bookingNumber: 'BK-2026-0004',
         customer: customers[3]._id,
         vehicle: vehicles[3]._id, // Innova Hycross
-        serviceCentre: serviceCentres[3]._id,
+        serviceCentre: serviceCentres[0]._id,
         servicePackages: [
           { package: servicePackages[5]._id, name: servicePackages[5].name, price: 8999 },
         ],
@@ -567,7 +528,7 @@ const seedDatabase = async () => {
         bookingNumber: 'BK-2026-0005',
         customer: customers[4]._id,
         vehicle: vehicles[4]._id, // XUV700
-        serviceCentre: serviceCentres[4]._id,
+        serviceCentre: serviceCentres[0]._id,
         servicePackages: [
           { package: servicePackages[0]._id, name: servicePackages[0].name, price: 3499 },
           { package: servicePackages[1]._id, name: servicePackages[1].name, price: 1899 },
@@ -591,7 +552,7 @@ const seedDatabase = async () => {
         bookingNumber: 'BK-2026-0006',
         customer: customers[5]._id,
         vehicle: vehicles[5]._id, // Honda City
-        serviceCentre: serviceCentres[1]._id,
+        serviceCentre: serviceCentres[0]._id,
         servicePackages: [
           { package: servicePackages[3]._id, name: servicePackages[3].name, price: 1299 },
         ],

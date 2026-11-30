@@ -8,20 +8,53 @@ const bookingSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+    // 6 Dedicated Simple Booking Fields
+    customerName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    phoneNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    vehicleName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    vehicleNumber: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
+    bookingDate: {
+      type: Date,
+      default: Date.now,
+    },
+    serviceType: {
+      type: String,
+      trim: true,
+      default: 'General Service',
+    },
+
+    // Relational references for ecosystem compatibility (Optional)
     customer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Customer',
-      required: true,
+      default: null,
     },
     vehicle: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Vehicle',
-      required: true,
+      default: null,
     },
     serviceCentre: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'ServiceCentre',
-      required: true,
+      default: null,
     },
     servicePackages: [
       {
@@ -65,7 +98,7 @@ const bookingSchema = new mongoose.Schema(
     },
     scheduledDate: {
       type: Date,
-      required: true,
+      default: Date.now,
     },
     labourCost: {
       type: Number,
@@ -104,8 +137,23 @@ const bookingSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    smsNotification: {
+      sent: { type: Boolean, default: false },
+      provider: { type: String, default: null },
+      messageId: { type: String, default: null },
+      status: { type: String, default: 'pending' },
+      recipient: { type: String, default: null },
+      sentAt: { type: Date, default: null },
+      error: { type: String, default: null },
+      retryCount: { type: Number, default: 0 },
+    },
     completedAt: {
       type: Date,
+      default: null,
+    },
+    completedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       default: null,
     },
   },
@@ -113,11 +161,15 @@ const bookingSchema = new mongoose.Schema(
 );
 
 // Compound and single indexes for ultra-fast queries & aggregation performance
+bookingSchema.index({ status: 1, bookingDate: -1 });
 bookingSchema.index({ status: 1, scheduledDate: -1 });
+bookingSchema.index({ status: 1, completedAt: -1 });
+bookingSchema.index({ customerName: 1 });
+bookingSchema.index({ phoneNumber: 1 });
+bookingSchema.index({ vehicleNumber: 1 });
 bookingSchema.index({ serviceCentre: 1, createdAt: -1 });
 bookingSchema.index({ customer: 1 });
 bookingSchema.index({ vehicle: 1 });
-bookingSchema.index({ scheduledDate: 1 });
 bookingSchema.index({ createdAt: 1 });
 
 export const Booking = mongoose.model('Booking', bookingSchema);

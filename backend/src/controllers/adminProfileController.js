@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
+import { ServiceCentre } from '../models/ServiceCentre.js';
+import { validateIndianMobile } from '../services/smsService.js';
 
 /**
  * @desc   Get current Admin Profile
@@ -8,12 +10,24 @@ import { User } from '../models/User.js';
  */
 export const getAdminProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id)
+    let user = await User.findById(req.user._id)
       .select('-password')
-      .populate('serviceCentre', 'name city code');
+      .populate('serviceCentre', 'name city code address phone email');
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'Admin profile not found' });
+    }
+
+    // Ensure serviceCentre is linked if missing
+    if (!user.serviceCentre) {
+      const primaryCentre = await ServiceCentre.findOne({ isActive: true });
+      if (primaryCentre) {
+        user.serviceCentre = primaryCentre._id;
+        await user.save();
+        user = await User.findById(user._id)
+          .select('-password')
+          .populate('serviceCentre', 'name city code address phone email');
+      }
     }
 
     res.json({
@@ -26,13 +40,13 @@ export const getAdminProfile = async (req, res) => {
 };
 
 /**
- * @desc   Update Admin Profile (Name, Username, Email, Phone, Avatar)
+ * @desc   Update Admin Profile (Name, Username, Email, Phone, Avatar, Workshop Details)
  * @route  PUT /api/admin/profile
  * @access Private (Admin only)
  */
 export const updateAdminProfile = async (req, res) => {
   try {
-    const { name, username, email, phone, avatar } = req.body;
+    const { name, username, email, phone, avatar, workshopName, workshopAddress } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -73,15 +87,46 @@ export const updateAdminProfile = async (req, res) => {
     if (phone !== undefined) user.phone = phone.trim();
     if (avatar !== undefined) user.avatar = avatar;
 
+    // Update Workshop Details (Primary Service Centre)
+    if (workshopName !== undefined || workshopAddress !== undefined) {
+      let sc = null;
+      if (user.serviceCentre) {
+        sc = await ServiceCentre.findById(user.serviceCentre);
+      }
+      if (!sc) {
+        sc = await ServiceCentre.findOne({ isActive: true });
+      }
+      if (!sc) {
+        sc = new ServiceCentre({
+          name: workshopName ? workshopName.trim() : 'Automotivemedium Central Service Centre',
+          code: 'SC-MAIN-01',
+          city: 'Ahmedabad',
+          address: workshopAddress ? workshopAddress.trim() : 'Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat',
+          phone: phone ? phone.trim() : user.phone || '+91 98200 11223',
+          email: email ? email.trim() : user.email || 'workshop@automotivemedium.com',
+          capacityBays: 20,
+          activeMechanics: 15,
+          isActive: true,
+        });
+      } else {
+        if (workshopName && workshopName.trim()) sc.name = workshopName.trim();
+        if (workshopAddress && workshopAddress.trim()) sc.address = workshopAddress.trim();
+        if (phone && phone.trim()) sc.phone = phone.trim();
+        if (email && email.trim()) sc.email = email.trim();
+      }
+      await sc.save();
+      user.serviceCentre = sc._id;
+    }
+
     await user.save();
 
     const updatedUser = await User.findById(user._id)
       .select('-password')
-      .populate('serviceCentre', 'name city code');
+      .populate('serviceCentre', 'name city code address phone email');
 
     res.json({
       success: true,
-      message: 'Admin profile updated successfully!',
+      message: 'Admin profile and workshop details updated successfully!',
       data: updatedUser,
     });
   } catch (error) {
@@ -162,9 +207,26 @@ export const updateAdminSettings = async (req, res) => {
     }
 
     if (notifications) {
+      let validatedPhone = user.notifications.alertPhone || user.phone;
+      if (notifications.alertPhone !== undefined) {
+        const rawPhone = notifications.alertPhone.trim();
+        if (rawPhone) {
+          const val = validateIndianMobile(rawPhone);
+          if (!val.valid) {
+            return res.status(400).json({ success: false, message: val.message });
+          }
+          validatedPhone = val.e164;
+        } else {
+          validatedPhone = '';
+        }
+      }
+
       user.notifications = {
         emailNotifications: notifications.emailNotifications ?? user.notifications.emailNotifications,
         bookingNotifications: notifications.bookingNotifications ?? user.notifications.bookingNotifications,
+        bookingChannel: notifications.bookingChannel || user.notifications.bookingChannel || 'both',
+        alertEmail: notifications.alertEmail !== undefined ? notifications.alertEmail.trim() : (user.notifications.alertEmail || user.email),
+        alertPhone: validatedPhone,
         lowStockAlerts: notifications.lowStockAlerts ?? user.notifications.lowStockAlerts,
         serviceUpdates: notifications.serviceUpdates ?? user.notifications.serviceUpdates,
       };

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  DollarSign,
+  IndianRupee,
   CalendarCheck,
   Wrench,
   Users,
@@ -138,15 +139,15 @@ export default function Dashboard({ setActiveTab }) {
       {
         data: brandData.map((b) => b.totalBookings),
         backgroundColor: [
-          '#2563eb',
+          '#f97316',
+          '#38bdf8',
+          '#a855f7',
           '#10b981',
-          '#f59e0b',
-          '#8b5cf6',
-          '#ec4899',
-          '#06b6d4',
+          '#ef4444',
+          '#e2e8f0',
         ],
         borderWidth: 2,
-        borderColor: '#ffffff',
+        borderColor: '#0d131f',
       },
     ],
   };
@@ -158,14 +159,14 @@ export default function Dashboard({ setActiveTab }) {
         <StatCard
           title="Total Workshop Revenue"
           value={formatINR(kpis.totalRevenue)}
-          subtitle="All service centres combined"
-          icon={DollarSign}
+          subtitle="Automotivemedium Central Workshop"
+          icon={IndianRupee}
           color="green"
         />
         <StatCard
           title="Active Workflows"
           value={kpis.activeServices || 0}
-          subtitle="In Progress & Inspection"
+          subtitle="In Service Queue & Workshop"
           icon={Wrench}
           color="amber"
         />
@@ -193,7 +194,7 @@ export default function Dashboard({ setActiveTab }) {
               <h3>Monthly Revenue Breakdown</h3>
               <p>Aggregation by month: Labour vs Genuine Spare Parts</p>
             </div>
-            <span className="badge badge-blue">Model.aggregate()</span>
+            <span className="badge badge-blue">Revenue Analytics</span>
           </div>
           <div style={{ height: '280px' }}>
             <Bar
@@ -202,13 +203,21 @@ export default function Dashboard({ setActiveTab }) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                  legend: { position: 'top' },
+                  legend: {
+                    position: 'top',
+                    labels: { color: '#cbd5e1' },
+                  },
                 },
                 scales: {
-                  x: { grid: { display: false } },
+                  x: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8' },
+                  },
                   y: {
                     beginAtZero: true,
+                    grid: { color: 'rgba(255, 255, 255, 0.06)' },
                     ticks: {
+                      color: '#94a3b8',
                       callback: (value) => `₹${value.toLocaleString('en-IN')}`,
                     },
                   },
@@ -224,7 +233,7 @@ export default function Dashboard({ setActiveTab }) {
               <h3>Service Share by Brand</h3>
               <p>Multi-brand car distribution in service bays</p>
             </div>
-            <span className="badge badge-purple">MongoDB $group</span>
+            <span className="badge badge-purple">Brand Distribution</span>
           </div>
           <div style={{ height: '280px', display: 'flex', justifyContent: 'center' }}>
             <Doughnut
@@ -233,7 +242,10 @@ export default function Dashboard({ setActiveTab }) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                  legend: { position: 'right' },
+                  legend: {
+                    position: 'right',
+                    labels: { color: '#cbd5e1' },
+                  },
                 },
               }}
             />
@@ -248,45 +260,51 @@ export default function Dashboard({ setActiveTab }) {
             <h3>Live Service Workshop Queue</h3>
             <p>Real-time tracking of multi-brand vehicles across all workshop bays</p>
           </div>
-          <button
+          <Link
+            to="/admin/bookings"
             className="btn btn-primary btn-sm"
-            onClick={() => setActiveTab('bookings')}
+            style={{ textDecoration: 'none' }}
           >
             <span>View All Bookings</span>
             <ArrowRight size={14} />
-          </button>
+          </Link>
         </div>
 
         <div className="table-responsive">
           <table>
             <thead>
               <tr>
-                <th>Booking #</th>
-                <th>Car & Model</th>
-                <th>Reg. Number</th>
+                <th style={{ width: '60px', textAlign: 'center' }}>Sr. No.</th>
+                <th>Vehicle & Plate</th>
                 <th>Customer</th>
-                <th>Service Centre</th>
+                <th>Service Type</th>
                 <th>Status</th>
                 <th>Amount</th>
               </tr>
             </thead>
             <tbody>
               {recentBookings.length > 0 ? (
-                recentBookings.map((bk) => (
+                recentBookings.map((bk, idx) => (
                   <tr key={bk._id}>
-                    <td>
-                      <strong>{bk.bookingNumber}</strong>
+                    <td style={{ textAlign: 'center', fontWeight: '700', color: '#cbd5e1' }}>
+                      {idx + 1}
                     </td>
                     <td>
-                      {bk.vehicle?.brand?.name || 'Car'} {bk.vehicle?.model || ''}
+                      <div style={{ fontWeight: '600', color: '#ffffff' }}>
+                        {bk.vehicleName || (bk.vehicle?.brand?.name ? `${bk.vehicle.brand.name} ${bk.vehicle.model}` : bk.vehicle?.model) || 'Car'}
+                      </div>
+                      <div style={{ marginTop: '2px' }}>
+                        <code style={{ background: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.12)', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', color: '#f8fafc', fontWeight: '700' }}>
+                          {bk.vehicleNumber || bk.vehicle?.regNumber || 'MH-01-XXXX'}
+                        </code>
+                      </div>
                     </td>
+                    <td style={{ color: '#ffffff' }}>{bk.customerName || bk.customer?.name || 'Walk-in Customer'}</td>
                     <td>
-                      <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px' }}>
-                        {bk.vehicle?.regNumber || 'MH-01-XXXX'}
-                      </code>
+                      <span className="badge badge-purple">
+                        {bk.serviceType || 'General Service'}
+                      </span>
                     </td>
-                    <td>{bk.customer?.name || 'Walk-in Customer'}</td>
-                    <td>{bk.serviceCentre?.name || 'Central Hub'}</td>
                     <td>
                       <span className={`badge ${getStatusBadge(bk.status)}`}>
                         {bk.status}
@@ -299,7 +317,7 @@ export default function Dashboard({ setActiveTab }) {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="7" className="empty-state">
+                  <td colSpan="6" className="empty-state">
                     Loading live booking data...
                   </td>
                 </tr>

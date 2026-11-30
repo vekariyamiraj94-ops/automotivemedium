@@ -1,42 +1,45 @@
 import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import BrandLogo from './common/BrandLogo';
 import {
   LayoutDashboard,
   CalendarCheck,
   Users,
   Package,
   Wrench,
-  Building2,
-  BarChart3,
   History,
   UserCheck,
 } from 'lucide-react';
 
 const navItems = [
-  { id: 'dashboard', label: 'Admin Dashboard', icon: LayoutDashboard, section: 'Core' },
-  { id: 'profile', label: 'Admin Profile & Settings', icon: UserCheck, section: 'Core' },
-  { id: 'bookings', label: 'Service Bookings', icon: CalendarCheck, section: 'Operations' },
-  { id: 'customers', label: 'Customers', icon: Users, section: 'Operations' },
-  { id: 'services', label: 'Service Packages', icon: Wrench, section: 'Catalog' },
-  { id: 'inventory', label: 'Spare Parts Inventory', icon: Package, section: 'Catalog' },
-  { id: 'centres', label: 'Service Centres', icon: Building2, section: 'Facilities' },
-  { id: 'reports', label: 'MongoDB Aggregations', icon: BarChart3, section: 'Analytics' },
-  { id: 'history', label: 'Service History', icon: History, section: 'Analytics' },
+  { id: 'dashboard', path: '/admin/dashboard', label: 'Admin Dashboard', icon: LayoutDashboard, section: 'Core' },
+  { id: 'profile', path: '/admin/profile', label: 'Admin Profile & Settings', icon: UserCheck, section: 'Core' },
+  { id: 'bookings', path: '/admin/bookings', label: 'Service Bookings', icon: CalendarCheck, section: 'Operations' },
+  { id: 'customers', path: '/admin/customers', label: 'Customers', icon: Users, section: 'Operations' },
+  { id: 'services', path: '/admin/services', label: 'Service Packages', icon: Wrench, section: 'Catalog' },
+  { id: 'inventory', path: '/admin/inventory', label: 'Spare Parts Inventory', icon: Package, section: 'Catalog' },
+  { id: 'history', path: '/admin/history', label: 'Service History', icon: History, section: 'Analytics' },
 ];
 
 export default function Sidebar({ activeTab, setActiveTab }) {
+  const location = useLocation();
+  const { user } = useAuth();
   let lastSection = null;
+
+  const workshopName = user?.serviceCentre?.name || 'Automotivemedium Central Service Centre';
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <div className="sidebar-brand-icon">
-          🚗
-        </div>
+      <Link to="/admin/dashboard" className="sidebar-header" style={{ textDecoration: 'none' }}>
+        <BrandLogo variant="icon" size="sm" />
         <div className="sidebar-brand-text">
-          <h1>Automotivemedium</h1>
-          <span>Multi-Brand Workshop</span>
+          <h1 style={{ fontSize: '14.5px', fontWeight: '800', lineHeight: 1.25, color: 'var(--text-main)' }}>
+            {workshopName}
+          </h1>
+          <span>Central Workshop</span>
         </div>
-      </div>
+      </Link>
 
       <nav style={{ padding: '12px 0 30px' }}>
         {navItems.map((item) => {
@@ -44,22 +47,24 @@ export default function Sidebar({ activeTab, setActiveTab }) {
           lastSection = item.section;
 
           const IconComponent = item.icon;
-          const isActive = activeTab === item.id;
+          const isActive =
+            location.pathname === item.path ||
+            (location.pathname === '/admin' && item.id === 'dashboard') ||
+            activeTab === item.id;
 
           return (
             <React.Fragment key={item.id}>
               {showSection && (
                 <div className="nav-section-title">{item.section}</div>
               )}
-              <div
+              <Link
+                to={item.path}
                 className={`nav-item ${isActive ? 'active' : ''}`}
-                onClick={() => setActiveTab(item.id)}
-                role="button"
-                tabIndex={0}
+                style={{ textDecoration: 'none' }}
               >
                 <IconComponent />
                 <span>{item.label}</span>
-              </div>
+              </Link>
             </React.Fragment>
           );
         })}

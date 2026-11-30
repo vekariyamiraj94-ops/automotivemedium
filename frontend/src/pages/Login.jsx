@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import BrandLogo from '../components/common/BrandLogo';
 import {
   Mail,
   Lock,
@@ -12,17 +14,19 @@ import {
   Wrench,
   X,
   Sparkles,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login({ onLoginSuccess }) {
   const { login, loading } = useAuth();
+  const navigate = useNavigate();
 
-  // Pre-filled with requested admin credentials
-  const [email, setEmail] = useState('admin');
-  const [password, setPassword] = useState('admin@123');
+  // Secure admin credentials input (always starts empty - no automatic credentials)
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -65,20 +69,17 @@ export default function Login({ onLoginSuccess }) {
         } else {
           localStorage.removeItem('automotivemedium_remember_email');
         }
-        if (onLoginSuccess) onLoginSuccess();
+        if (onLoginSuccess) {
+          onLoginSuccess();
+        } else {
+          navigate('/admin/dashboard');
+        }
       } else {
         setErrorMessage(result?.message || 'Invalid email or password. Please try again.');
       }
     } catch (err) {
       setErrorMessage(err.message || 'Authentication failed. Please verify credentials.');
     }
-  };
-
-  // Quick fill helper for testing
-  const handleQuickFillDemo = () => {
-    setEmail('admin');
-    setPassword('admin@123');
-    setErrorMessage('');
   };
 
   const handleForgotPasswordSubmit = (e) => {
@@ -101,11 +102,7 @@ export default function Login({ onLoginSuccess }) {
           
           <div className="showcase-top">
             <div className="brand-emblem">
-              <span className="brand-logo-icon">🚗</span>
-              <div>
-                <h2>Automotivemedium</h2>
-                <p>Enterprise Workshop Suite</p>
-              </div>
+              <BrandLogo variant="full" size="md" />
             </div>
           </div>
 
@@ -160,11 +157,11 @@ export default function Login({ onLoginSuccess }) {
             {/* Header */}
             <div className="login-header">
               <div className="login-icon-badge">
-                <Shield size={24} color="#2563eb" />
+                <Shield size={24} color="#f97316" />
               </div>
               <h2 className="login-title">Welcome Back, Admin</h2>
               <p className="login-subtitle">
-                Sign in to manage your automotive service centre.
+                Sign in to manage your executive automotive workshop.
               </p>
             </div>
 
@@ -276,20 +273,25 @@ export default function Login({ onLoginSuccess }) {
               </button>
             </form>
 
-            {/* Quick Demo Fill Pill for Evaluator Convenience */}
-            <div className="demo-credentials-container">
-              <button
-                type="button"
-                onClick={handleQuickFillDemo}
-                className="btn-quick-fill"
-                title="Click to auto-populate test admin credentials"
+            {/* Return to Customer Website */}
+            <div style={{ textAlign: 'center', marginTop: '18px' }}>
+              <Link
+                to="/"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  color: '#94a3b8',
+                  fontSize: '13px',
+                  textDecoration: 'none',
+                  transition: 'color 0.2s ease',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#f97316')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
               >
-                <Sparkles size={14} color="#f59e0b" />
-                <span>Fill Demo Admin Credentials</span>
-              </button>
-              <div className="demo-info-text">
-                Username: <code>admin</code> • Password: <code>admin@123</code>
-              </div>
+                <ArrowLeft size={14} />
+                <span>Return to Automotivemedium Customer Website</span>
+              </Link>
             </div>
 
             {/* Security Footer Note */}

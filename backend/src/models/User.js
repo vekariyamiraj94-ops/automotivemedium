@@ -49,6 +49,46 @@ const userSchema = new mongoose.Schema(
     notifications: {
       emailNotifications: { type: Boolean, default: true },
       bookingNotifications: { type: Boolean, default: true },
+      bookingChannel: {
+        type: String,
+        enum: ['both', 'email', 'phone'],
+        default: 'both',
+      },
+      alertEmail: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      alertPhone: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      smsProvider: {
+        type: String,
+        enum: ['fast2sms', 'twilio', 'none'],
+        default: 'fast2sms',
+      },
+      fast2smsApiKey: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      twilioAccountSid: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      twilioAuthToken: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      twilioPhoneNumber: {
+        type: String,
+        default: '',
+        trim: true,
+      },
       lowStockAlerts: { type: Boolean, default: true },
       serviceUpdates: { type: Boolean, default: true },
     },

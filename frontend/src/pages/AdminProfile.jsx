@@ -22,6 +22,10 @@ import {
   Globe,
   Lock,
   ArrowRight,
+  Send,
+  Smartphone,
+  MessageSquare,
+  Key,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -62,6 +66,9 @@ export default function AdminProfile() {
     notifications: {
       emailNotifications: true,
       bookingNotifications: true,
+      bookingChannel: 'both',
+      alertEmail: '',
+      alertPhone: '',
       lowStockAlerts: true,
       serviceUpdates: true,
     },
@@ -77,6 +84,8 @@ export default function AdminProfile() {
     email: '',
     phone: '',
     avatar: '',
+    workshopName: '',
+    workshopAddress: '',
   });
 
   // Password change form state
@@ -96,12 +105,70 @@ export default function AdminProfile() {
     notifications: {
       emailNotifications: true,
       bookingNotifications: true,
+      bookingChannel: 'both',
+      alertEmail: '',
+      alertPhone: '',
+      smsProvider: 'fast2sms',
+      fast2smsApiKey: '',
+      twilioAccountSid: '',
+      twilioAuthToken: '',
+      twilioPhoneNumber: '',
       lowStockAlerts: true,
       serviceUpdates: true,
     },
     language: 'English',
     dateFormat: 'DD/MM/YYYY',
   });
+
+  const [testingSms, setTestingSms] = useState(false);
+  const [smsTestFeedback, setSmsTestFeedback] = useState(null);
+
+  const handleTestSms = async () => {
+    const phone = settingsForm.notifications.alertPhone;
+    if (!phone || !phone.trim()) {
+      setAlert({
+        type: 'error',
+        message: 'Please enter a valid Admin Mobile Number first.',
+      });
+      return;
+    }
+    const cleaned = phone.replace(/[^0-9]/g, '');
+    const digits =
+      cleaned.length === 12 && cleaned.startsWith('91')
+        ? cleaned.slice(2)
+        : cleaned.length === 11 && cleaned.startsWith('0')
+          ? cleaned.slice(1)
+          : cleaned;
+    if (digits.length !== 10 || !/^[6-9]\d{9}$/.test(digits)) {
+      setAlert({
+        type: 'error',
+        message:
+          'Admin mobile number must be a valid 10-digit Indian number starting with 6, 7, 8, or 9 (e.g. +91 98765 43210).',
+      });
+      return;
+    }
+
+    try {
+      setTestingSms(true);
+      setSmsTestFeedback(null);
+      const res = await api.post('/notifications/test-sms', {
+        phone: `+91${digits}`,
+      });
+      setSmsTestFeedback({
+        type: 'success',
+        message: res.message || 'Real test SMS dispatched to your phone!',
+      });
+    } catch (err) {
+      setSmsTestFeedback({
+        type: 'error',
+        message:
+          err.message ||
+          'Failed to dispatch test SMS. Please ensure MSG91 credentials are configured in backend environment variables.',
+      });
+    } finally {
+      setTestingSms(false);
+    }
+  };
 
   // Logout modal state
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -128,11 +195,21 @@ export default function AdminProfile() {
           email: data.email || '',
           phone: data.phone || '',
           avatar: data.avatar || '👨‍💼',
+          workshopName: data.serviceCentre?.name || 'Automotivemedium Central Service Centre',
+          workshopAddress: data.serviceCentre?.address || 'Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat',
         });
         setSettingsForm({
           notifications: {
             emailNotifications: data.notifications?.emailNotifications ?? true,
             bookingNotifications: data.notifications?.bookingNotifications ?? true,
+            bookingChannel: data.notifications?.bookingChannel || 'both',
+            alertEmail: data.notifications?.alertEmail || data.email || '',
+            alertPhone: data.notifications?.alertPhone || data.phone || '',
+            smsProvider: data.notifications?.smsProvider || 'fast2sms',
+            fast2smsApiKey: data.notifications?.fast2smsApiKey || '',
+            twilioAccountSid: data.notifications?.twilioAccountSid || '',
+            twilioAuthToken: data.notifications?.twilioAuthToken || '',
+            twilioPhoneNumber: data.notifications?.twilioPhoneNumber || '',
             lowStockAlerts: data.notifications?.lowStockAlerts ?? true,
             serviceUpdates: data.notifications?.serviceUpdates ?? true,
           },
@@ -159,6 +236,8 @@ export default function AdminProfile() {
           email: user.email || 'admin@automotivemedium.com',
           phone: user.phone || '+91 98765 43210',
           avatar: user.avatar || '👨‍💼',
+          workshopName: user.serviceCentre?.name || 'Automotivemedium Central Service Centre',
+          workshopAddress: user.serviceCentre?.address || 'Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat',
         });
       }
     } finally {
@@ -255,6 +334,25 @@ export default function AdminProfile() {
   // Handle Settings submission
   const handleUpdateSettings = async (e) => {
     e.preventDefault();
+    const phone = settingsForm.notifications.alertPhone;
+    if (phone && phone.trim()) {
+      const cleaned = phone.replace(/[^0-9]/g, '');
+      const digits =
+        cleaned.length === 12 && cleaned.startsWith('91')
+          ? cleaned.slice(2)
+          : cleaned.length === 11 && cleaned.startsWith('0')
+            ? cleaned.slice(1)
+            : cleaned;
+      if (digits.length !== 10 || !/^[6-9]\d{9}$/.test(digits)) {
+        setAlert({
+          type: 'error',
+          message:
+            'Admin mobile number must be a valid 10-digit Indian number starting with 6, 7, 8, or 9 (e.g. +91 98765 43210).',
+        });
+        return;
+      }
+    }
+
     try {
       setLoading(true);
       const res = await api.put('/admin/settings', settingsForm);
@@ -312,23 +410,16 @@ export default function AdminProfile() {
       {/* Hero Profile Overview Card */}
       <div className="profile-hero-card">
         <div className="profile-hero-content">
-          <div className="profile-avatar-large">
-            {profile.avatar && profile.avatar.length <= 4 ? (
-              <span className="profile-avatar-emoji">{profile.avatar}</span>
-            ) : profile.avatar ? (
-              <img src={profile.avatar} alt={profile.name} className="profile-avatar-img" />
-            ) : (
-              <span className="profile-avatar-initials">
-                {profile.name ? profile.name.charAt(0).toUpperCase() : 'A'}
-              </span>
-            )}
-            <button
-              className="avatar-edit-badge"
-              onClick={() => setActiveTab('edit')}
-              title="Change Profile Photo"
-            >
-              <Camera size={14} />
-            </button>
+          <div className="profile-avatar-large" style={{ background: '#070b12', border: '2px solid rgba(249, 115, 22, 0.4)', borderRadius: '16px', padding: '6px' }}>
+            <img
+              src="/brand-logo.png"
+              alt="Automotive Medium Logo"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+              }}
+            />
           </div>
 
           <div className="profile-hero-info">
@@ -450,9 +541,11 @@ export default function AdminProfile() {
               <div className="detail-value">{profile.phone || '+91 98765 43210'}</div>
             </div>
             <div className="detail-item">
-              <label>Administrative Role</label>
+              <label>Workshop Name</label>
               <div className="detail-value">
-                <span className="badge badge-blue">Executive Workshop Administrator</span>
+                <span className="badge badge-blue" style={{ fontSize: '13px', fontWeight: '700' }}>
+                  {profile.serviceCentre?.name || 'Automotivemedium Central Service Centre'}
+                </span>
               </div>
             </div>
             <div className="detail-item">
@@ -462,12 +555,15 @@ export default function AdminProfile() {
               </div>
             </div>
             <div className="detail-item">
-              <label>Assigned Workshop</label>
-              <div className="detail-value">
-                {profile.serviceCentre?.name ? (
-                  <span>{profile.serviceCentre.name} ({profile.serviceCentre.city})</span>
+              <label>Workshop Address</label>
+              <div className="detail-value" style={{ lineHeight: 1.4 }}>
+                {profile.serviceCentre?.address ? (
+                  <span>
+                    {profile.serviceCentre.address}
+                    {profile.serviceCentre.city ? `, ${profile.serviceCentre.city}` : ''}
+                  </span>
                 ) : (
-                  <span>All Regional Service Centres (Global Admin)</span>
+                  <span>Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat</span>
                 )}
               </div>
             </div>
@@ -577,6 +673,40 @@ export default function AdminProfile() {
                   value={editForm.phone}
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
                 />
+              </div>
+
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <label>
+                  Workshop Name <span style={{ color: 'var(--danger)' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  required
+                  placeholder="e.g. Automotivemedium Central Service Centre"
+                  value={editForm.workshopName}
+                  onChange={(e) => setEditForm({ ...editForm, workshopName: e.target.value })}
+                />
+                <small className="form-helper">
+                  Workshop name displayed at the top-left of the admin panel and on customer website.
+                </small>
+              </div>
+
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <label>
+                  Workshop Address <span style={{ color: 'var(--danger)' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  required
+                  placeholder="e.g. Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat"
+                  value={editForm.workshopAddress}
+                  onChange={(e) => setEditForm({ ...editForm, workshopAddress: e.target.value })}
+                />
+                <small className="form-helper">
+                  Primary workshop location displayed on customer website contact section & footer.
+                </small>
               </div>
             </div>
 
@@ -846,6 +976,369 @@ export default function AdminProfile() {
                   <span className="slider"></span>
                 </label>
               </div>
+            </div>
+
+            {/* Dedicated Service Booking Intake Notification Preferences */}
+            <div
+              className="booking-alert-preferences-box"
+              style={{
+                marginTop: '20px',
+                padding: '20px',
+                borderRadius: '12px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                <span style={{ fontSize: '22px' }}>🔔</span>
+                <div>
+                  <strong style={{ fontSize: '15px', color: '#ffffff' }}>
+                    Service Booking Alert Destination & Channel Preference
+                  </strong>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#cbd5e1' }}>
+                    Select whether customer service booking notifications (customer name, phone, car name, plate & service type) should be sent to your Phone Number, Email, or Both.
+                  </p>
+                </div>
+              </div>
+
+              {/* 3 Channel Selection Cards */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                  gap: '12px',
+                  marginTop: '16px',
+                  marginBottom: '16px',
+                }}
+              >
+                <div
+                  className={`channel-card ${settingsForm.notifications.bookingChannel === 'both' ? 'active' : ''}`}
+                  onClick={() =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      notifications: { ...settingsForm.notifications, bookingChannel: 'both' },
+                    })
+                  }
+                  style={{
+                    padding: '14px',
+                    borderRadius: '10px',
+                    border:
+                      settingsForm.notifications.bookingChannel === 'both'
+                        ? '2px solid #f97316'
+                        : '1px solid rgba(255, 255, 255, 0.1)',
+                    background:
+                      settingsForm.notifications.bookingChannel === 'both' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <span style={{ fontSize: '18px' }}>🔔</span>
+                    {settingsForm.notifications.bookingChannel === 'both' && (
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: '700',
+                          color: '#f97316',
+                          background: 'rgba(249, 115, 22, 0.2)',
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        ACTIVE
+                      </span>
+                    )}
+                  </div>
+                  <strong style={{ display: 'block', fontSize: '13px', color: '#ffffff' }}>
+                    Both Phone & Email
+                  </strong>
+                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    SMS to phone + Full email alert
+                  </span>
+                </div>
+
+                <div
+                  className={`channel-card ${settingsForm.notifications.bookingChannel === 'phone' ? 'active' : ''}`}
+                  onClick={() =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      notifications: { ...settingsForm.notifications, bookingChannel: 'phone' },
+                    })
+                  }
+                  style={{
+                    padding: '14px',
+                    borderRadius: '10px',
+                    border:
+                      settingsForm.notifications.bookingChannel === 'phone'
+                        ? '2px solid #f97316'
+                        : '1px solid rgba(255, 255, 255, 0.1)',
+                    background:
+                      settingsForm.notifications.bookingChannel === 'phone' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <span style={{ fontSize: '18px' }}>📱</span>
+                    {settingsForm.notifications.bookingChannel === 'phone' && (
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: '700',
+                          color: '#f97316',
+                          background: 'rgba(249, 115, 22, 0.2)',
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        ACTIVE
+                      </span>
+                    )}
+                  </div>
+                  <strong style={{ display: 'block', fontSize: '13px', color: '#ffffff' }}>
+                    Phone Number Only
+                  </strong>
+                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    Instant SMS alert to Admin phone
+                  </span>
+                </div>
+
+                <div
+                  className={`channel-card ${settingsForm.notifications.bookingChannel === 'email' ? 'active' : ''}`}
+                  onClick={() =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      notifications: { ...settingsForm.notifications, bookingChannel: 'email' },
+                    })
+                  }
+                  style={{
+                    padding: '14px',
+                    borderRadius: '10px',
+                    border:
+                      settingsForm.notifications.bookingChannel === 'email'
+                        ? '2px solid #f97316'
+                        : '1px solid rgba(255, 255, 255, 0.1)',
+                    background:
+                      settingsForm.notifications.bookingChannel === 'email' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <span style={{ fontSize: '18px' }}>✉️</span>
+                    {settingsForm.notifications.bookingChannel === 'email' && (
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: '700',
+                          color: '#f97316',
+                          background: 'rgba(249, 115, 22, 0.2)',
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        ACTIVE
+                      </span>
+                    )}
+                  </div>
+                  <strong style={{ display: 'block', fontSize: '13px', color: '#ffffff' }}>
+                    Email Only
+                  </strong>
+                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    HTML intake job card to Admin email
+                  </span>
+                </div>
+              </div>
+
+              {/* Destination inputs */}
+              <div className="form-grid-2" style={{ marginTop: '12px' }}>
+                {(settingsForm.notifications.bookingChannel === 'both' ||
+                  settingsForm.notifications.bookingChannel === 'phone') && (
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label style={{ fontSize: '12px', fontWeight: '600' }}>
+                      Admin Mobile Number for SMS / Phone Alerts
+                    </label>
+                    <input
+                      type="tel"
+                      className="form-input"
+                      placeholder="e.g. +91 98765 43210"
+                      value={settingsForm.notifications.alertPhone}
+                      onChange={(e) =>
+                        setSettingsForm({
+                          ...settingsForm,
+                          notifications: {
+                            ...settingsForm.notifications,
+                            alertPhone: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                    <small className="form-helper" style={{ fontSize: '11px', color: '#64748b' }}>
+                      Customer details & booked service will be messaged to this number.
+                    </small>
+                  </div>
+                )}
+
+                {(settingsForm.notifications.bookingChannel === 'both' ||
+                  settingsForm.notifications.bookingChannel === 'email') && (
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label style={{ fontSize: '12px', fontWeight: '600' }}>
+                      Admin Email Address for Booking Notifications
+                    </label>
+                    <input
+                      type="email"
+                      className="form-input"
+                      placeholder="e.g. admin@automotivemedium.com"
+                      value={settingsForm.notifications.alertEmail}
+                      onChange={(e) =>
+                        setSettingsForm({
+                          ...settingsForm,
+                          notifications: {
+                            ...settingsForm.notifications,
+                            alertEmail: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                    <small className="form-helper" style={{ fontSize: '11px', color: '#64748b' }}>
+                      Complete service intake job card will be delivered to this email.
+                    </small>
+                  </div>
+                )}
+              </div>
+
+              {/* Real-Time SMS Gateway Provider Settings (MSG91 Preferred for India) */}
+              {(settingsForm.notifications.bookingChannel === 'both' ||
+                settingsForm.notifications.bookingChannel === 'phone') && (
+                <div
+                  style={{
+                    marginTop: '16px',
+                    padding: '18px',
+                    borderRadius: '10px',
+                    background: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '12px',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Smartphone size={18} color="#f97316" />
+                      <strong style={{ fontSize: '14px', color: '#ffffff' }}>
+                        Admin Booking SMS Notification Gateway (MSG91 / Twilio)
+                      </strong>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        background: 'rgba(249, 115, 22, 0.2)',
+                        color: '#f97316',
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        fontWeight: '700',
+                      }}
+                    >
+                      MSG91 India Official
+                    </span>
+                  </div>
+
+                  <p style={{ fontSize: '12px', color: '#cbd5e1', margin: '0 0 14px', lineHeight: 1.5 }}>
+                    Real-time carrier SMS notifications are dispatched directly to the admin phone via <strong>MSG91</strong> (India's leading enterprise SMS gateway) with Twilio fallback. SMS reaches your actual mobile inbox even when the browser is closed or your phone is locked.
+                  </p>
+
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={testingSms || !settingsForm.notifications.alertPhone}
+                      onClick={handleTestSms}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '8px 16px',
+                        fontWeight: '600',
+                      }}
+                    >
+                      {testingSms ? <span className="spinner-sm"></span> : <Send size={14} />}
+                      <span>Send Test SMS to Admin Phone</span>
+                    </button>
+                    <span style={{ fontSize: '11px', color: '#64748b', alignSelf: 'center' }}>
+                      Will send test booking message to: <strong>{settingsForm.notifications.alertPhone || 'No phone set'}</strong>
+                    </span>
+                  </div>
+
+                  {smsTestFeedback && (
+                    <div
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        background:
+                          smsTestFeedback.type === 'success' ? '#f0fdf4' : '#fef2f2',
+                        border: `1px solid ${
+                          smsTestFeedback.type === 'success' ? '#bbf7d0' : '#fecaca'
+                        }`,
+                        color:
+                          smsTestFeedback.type === 'success' ? '#166534' : '#991b1b',
+                        marginTop: '12px',
+                      }}
+                    >
+                      {smsTestFeedback.type === 'success' ? (
+                        <CheckCircle2 size={16} />
+                      ) : (
+                        <AlertCircle size={16} />
+                      )}
+                      <span>{smsTestFeedback.message}</span>
+                    </div>
+                  )}
+
+                  <div
+                    style={{
+                      marginTop: '14px',
+                      padding: '10px 12px',
+                      background: '#f8fafc',
+                      borderRadius: '6px',
+                      border: '1px solid #e2e8f0',
+                      fontSize: '11px',
+                      color: '#64748b',
+                    }}
+                  >
+                    <strong>Secure Backend Gateway Configuration:</strong> Credentials (<code>MSG91_AUTH_KEY</code>, <code>MSG91_SENDER_ID</code>, <code>MSG91_TEMPLATE_ID</code>, <code>SMS_ENABLED</code>) are managed exclusively through backend environment variables for enterprise-grade security.
+                  </div>
+                </div>
+              )}
             </div>
 
             <h4 className="settings-subheading" style={{ marginTop: '28px' }}>

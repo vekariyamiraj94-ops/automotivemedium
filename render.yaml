@@ -3,7 +3,7 @@
 
 services:
   # ----------------------------------------------------------------------
-  # Production Backend Web Service
+  # Production Backend Web Service (Node.js Express API)
   # ----------------------------------------------------------------------
   - type: web
     name: automotivemedium-api-prod
@@ -35,12 +35,10 @@ services:
   - type: web
     name: automotivemedium-web-prod
     runtime: static
-    region: oregon
-    plan: free
     branch: main
     rootDir: frontend
     buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
+    staticPublishPath: dist
     routes:
       - type: rewrite
         source: /*
@@ -48,50 +46,3 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://automotivemedium-api-prod.onrender.com/api
-
-  # ----------------------------------------------------------------------
-  # Staging Backend Web Service
-  # ----------------------------------------------------------------------
-  - type: web
-    name: automotivemedium-api-staging
-    runtime: node
-    region: oregon
-    plan: free
-    branch: develop
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
-    healthCheckPath: /api/health
-    envVars:
-      - key: NODE_ENV
-        value: staging
-      - key: PORT
-        value: 10000
-      - key: MONGODB_URI
-        sync: false # Set securely in Render Dashboard (Atlas staging database)
-      - key: JWT_SECRET
-        generateValue: true
-      - key: JWT_EXPIRE
-        value: 7d
-      - key: CORS_ORIGIN
-        value: https://automotivemedium-web-staging.onrender.com
-
-  # ----------------------------------------------------------------------
-  # Staging Frontend Static Site
-  # ----------------------------------------------------------------------
-  - type: web
-    name: automotivemedium-web-staging
-    runtime: static
-    region: oregon
-    plan: free
-    branch: develop
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
-        value: https://automotivemedium-api-staging.onrender.com/api

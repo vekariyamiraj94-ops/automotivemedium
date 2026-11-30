@@ -129,49 +129,55 @@ export default function Services() {
           <div
             key={pkg._id}
             style={{
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-lg)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              borderRadius: '20px',
               padding: '24px',
-              backgroundColor: '#fff',
-              boxShadow: 'var(--shadow-sm)',
+              backgroundColor: 'rgba(13, 19, 31, 0.85)',
+              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.4)',
+              backdropFilter: 'blur(12px)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              transition: 'all 0.25s ease',
             }}
           >
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                <span className="badge badge-purple">{pkg.category}</span>
-                <span style={{ fontSize: '18px', fontWeight: '800', color: 'var(--primary)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                <span className="badge badge-purple" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.3)' }}>
+                  {pkg.category}
+                </span>
+                <span style={{ fontSize: '20px', fontWeight: '800', color: '#f97316' }}>
                   ₹{(pkg.basePrice || 0).toLocaleString('en-IN')}
                 </span>
               </div>
-              <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '6px' }}>{pkg.name}</h4>
-              <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
+              <h4 style={{ fontSize: '17px', fontWeight: '800', color: '#ffffff', marginBottom: '8px' }}>
+                {pkg.name}
+              </h4>
+              <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.5' }}>
                 {pkg.description || 'Comprehensive multi-brand inspection and maintenance package.'}
               </p>
             </div>
             
             <div
               style={{
-                marginTop: '16px',
-                paddingTop: '12px',
-                borderTop: '1px solid var(--border)',
+                marginTop: '18px',
+                paddingTop: '14px',
+                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 fontSize: '12px',
-                color: 'var(--text-muted)',
+                color: '#cbd5e1',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={13} />
+                <Clock size={14} color="#f97316" />
                 <span>Duration: ~{pkg.estimatedDurationHours || 2} hours</span>
               </div>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
                   className="btn btn-secondary btn-sm"
-                  style={{ padding: '4px 8px' }}
+                  style={{ padding: '6px 10px' }}
                   title="Edit Package"
                   onClick={() => handleOpenEdit(pkg)}
                 >
@@ -179,7 +185,7 @@ export default function Services() {
                 </button>
                 <button
                   className="btn btn-secondary btn-sm"
-                  style={{ padding: '4px 8px', color: '#ef4444' }}
+                  style={{ padding: '6px 10px', color: '#ef4444' }}
                   title="Deactivate Package"
                   onClick={() => handleDelete(pkg._id, pkg.name)}
                 >

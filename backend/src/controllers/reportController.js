@@ -52,7 +52,12 @@ export const getBookingsByBrand = async (req, res) => {
         inProgressBookings: {
           $sum: {
             $cond: [
-              { $in: ['$status', ['In Progress', 'Inspection', 'Parts Replacement']] },
+              {
+                $in: [
+                  '$status',
+                  ['Booked', 'Confirmed', 'In Progress', 'Inspection', 'Parts Replacement'],
+                ],
+              },
               1,
               0,
             ],
@@ -430,7 +435,12 @@ export const getDashboardKPIs = async (req, res) => {
           activeServices: {
             $sum: {
               $cond: [
-                { $in: ['$status', ['In Progress', 'Inspection', 'Parts Replacement']] },
+                {
+                  $in: [
+                    '$status',
+                    ['Booked', 'Confirmed', 'In Progress', 'Inspection', 'Parts Replacement'],
+                  ],
+                },
                 1,
                 0,
               ],
