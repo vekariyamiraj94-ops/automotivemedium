@@ -18,9 +18,10 @@ export default function Header() {
     const sectionElements = [
       { id: 'home', nav: 'home' },
       { id: 'services', nav: 'services' },
-      { id: 'why-us', nav: 'why-us' },
-      { id: 'book-service', nav: 'book-service' },
       { id: 'about', nav: 'about' },
+      { id: 'why-us', nav: 'why-us' },
+      { id: 'book-service', nav: 'why-us' },
+      { id: 'inquiry', nav: 'inquiry' },
       { id: 'contact', nav: 'contact' },
     ];
 
@@ -32,13 +33,13 @@ export default function Header() {
       }
 
       // Reached near bottom of page
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 70) {
         setActiveSection('contact');
         return;
       }
 
       // Detect current section in viewport with fixed header offset
-      const scrollPos = window.scrollY + 220;
+      const scrollPos = window.scrollY + 200;
       let matched = 'home';
 
       for (const s of sectionElements) {
@@ -46,10 +47,6 @@ export default function Header() {
         if (el && scrollPos >= el.offsetTop) {
           matched = s.nav;
         }
-      }
-
-      if (matched === 'book-service') {
-        matched = 'why-us';
       }
 
       setActiveSection(matched);
@@ -113,6 +110,12 @@ export default function Header() {
             Why Choose Us
           </button>
           <button
+            className={`public-nav-item ${activeSection === 'inquiry' ? 'active' : ''}`}
+            onClick={() => handleNavClick('#inquiry')}
+          >
+            Inquiry
+          </button>
+          <button
             className={`public-nav-item ${activeSection === 'contact' ? 'active' : ''}`}
             onClick={() => handleNavClick('#contact')}
           >
@@ -173,6 +176,12 @@ export default function Header() {
             onClick={() => handleNavClick('#why-us')}
           >
             Why Choose Us
+          </button>
+          <button
+            className={`public-mobile-item ${activeSection === 'inquiry' ? 'active' : ''}`}
+            onClick={() => handleNavClick('#inquiry')}
+          >
+            Inquiry
           </button>
           <button
             className={`public-mobile-item ${activeSection === 'contact' ? 'active' : ''}`}

@@ -12,6 +12,8 @@ import {
   Settings,
   Phone,
   Mail,
+  User,
+  MessageSquare,
 } from 'lucide-react';
 import api from '../services/api';
 
@@ -92,7 +94,13 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
       console.error(e);
     }
     setShowNotifDropdown(false);
-    if (setActiveTab) setActiveTab('bookings');
+    if (setActiveTab) {
+      if (notif.title?.includes('Inquiry') || !notif.booking) {
+        setActiveTab('inquiries');
+      } else {
+        setActiveTab('bookings');
+      }
+    }
   };
 
   return (
@@ -363,37 +371,61 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
                         </div>
                       </div>
 
-                      <div
-                        style={{
-                          fontSize: '12px',
-                          color: '#cbd5e1',
-                          marginBottom: '4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <span style={{ color: '#f97316', fontWeight: '600' }}>
-                          🔧 {notif.serviceType}
-                        </span>
-                        <span>•</span>
-                        <span>{notif.vehicleName}</span>
-                        <span
+                      {notif.serviceType ? (
+                        <div
                           style={{
-                            background: 'rgba(255, 255, 255, 0.06)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            padding: '1px 5px',
-                            borderRadius: '3px',
-                            fontSize: '10px',
-                            fontFamily: 'monospace',
-                            fontWeight: '600',
-                            color: '#e2e8f0',
+                            fontSize: '12px',
+                            color: '#cbd5e1',
+                            marginBottom: '4px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            flexWrap: 'wrap',
                           }}
                         >
-                          {notif.vehicleNumber}
-                        </span>
-                      </div>
+                          <span style={{ color: '#f97316', fontWeight: '600' }}>
+                            🔧 {notif.serviceType}
+                          </span>
+                          {notif.vehicleName && (
+                            <>
+                              <span>•</span>
+                              <span>{notif.vehicleName}</span>
+                            </>
+                          )}
+                          {notif.vehicleNumber && (
+                            <span
+                              style={{
+                                background: 'rgba(255, 255, 255, 0.06)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)',
+                                padding: '1px 5px',
+                                borderRadius: '3px',
+                                fontSize: '10px',
+                                fontFamily: 'monospace',
+                                fontWeight: '600',
+                                color: '#e2e8f0',
+                              }}
+                            >
+                              {notif.vehicleNumber}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            fontSize: '12px',
+                            color: '#cbd5e1',
+                            marginBottom: '4px',
+                            lineHeight: '1.4',
+                          }}
+                        >
+                          <span style={{ color: '#38bdf8', fontWeight: '600', display: 'block', marginBottom: '2px' }}>
+                            {notif.title || '💬 Customer Inquiry'}
+                          </span>
+                          <span style={{ color: '#94a3b8', fontSize: '11.5px' }}>
+                            {notif.message}
+                          </span>
+                        </div>
+                      )}
 
                       <div
                         style={{
@@ -408,45 +440,49 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span>📞 {notif.phoneNumber}</span>
-                          <a
-                            href={`https://api.whatsapp.com/send?phone=91${(notif.phoneNumber || '').replace(/[^0-9]/g, '').slice(-10)}&text=${encodeURIComponent(
-                              `🚗 *[Automotivemedium] Service Booking Intake*\nCustomer: ${notif.customerName}\nPhone: ${notif.phoneNumber}\nVehicle: ${notif.vehicleName} (${notif.vehicleNumber})\nService: ${notif.serviceType}\nDate: ${notif.bookingDate ? new Date(notif.bookingDate).toLocaleDateString('en-IN') : 'Today'}\nAmount: ₹${notif.totalAmount || 2999}`
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              fontSize: '10px',
-                              fontWeight: '700',
-                              color: '#34d399',
-                              background: 'rgba(16, 185, 129, 0.15)',
-                              border: '1px solid rgba(16, 185, 129, 0.3)',
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                              textDecoration: 'none',
-                            }}
-                            title="Send pre-filled intake message via WhatsApp"
-                          >
-                            <span>💬 WhatsApp</span>
-                          </a>
+                          <span>📞 {notif.phoneNumber || 'No phone'}</span>
+                          {notif.phoneNumber && (
+                            <a
+                              href={`https://api.whatsapp.com/send?phone=91${(notif.phoneNumber || '').replace(/[^0-9]/g, '').slice(-10)}&text=${encodeURIComponent(
+                                notif.serviceType
+                                  ? `🚗 *[Automotivemedium] Service Booking Intake*\nCustomer: ${notif.customerName}\nPhone: ${notif.phoneNumber}\nVehicle: ${notif.vehicleName || ''} (${notif.vehicleNumber || ''})\nService: ${notif.serviceType}\nDate: ${notif.bookingDate ? new Date(notif.bookingDate).toLocaleDateString('en-IN') : 'Today'}\nAmount: ₹${notif.totalAmount || 2999}`
+                                  : `Hello ${notif.customerName || 'Customer'}, thank you for contacting Automotivemedium. Regarding your inquiry: how can we assist you today?`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                                fontSize: '10px',
+                                fontWeight: '700',
+                                color: '#34d399',
+                                background: 'rgba(16, 185, 129, 0.15)',
+                                border: '1px solid rgba(16, 185, 129, 0.3)',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                textDecoration: 'none',
+                              }}
+                              title="Send WhatsApp message"
+                            >
+                              <span>💬 WhatsApp</span>
+                            </a>
+                          )}
                         </div>
                         <div style={{ display: 'flex', gap: '4px' }}>
                           <span
                             style={{
                               fontSize: '10px',
-                              background: 'rgba(249, 115, 22, 0.15)',
-                              color: '#f97316',
-                              border: '1px solid rgba(249, 115, 22, 0.3)',
+                              background: notif.serviceType ? 'rgba(249, 115, 22, 0.15)' : 'rgba(56, 189, 248, 0.15)',
+                              color: notif.serviceType ? '#f97316' : '#38bdf8',
+                              border: `1px solid ${notif.serviceType ? 'rgba(249, 115, 22, 0.3)' : 'rgba(56, 189, 248, 0.3)'}`,
                               padding: '1px 5px',
                               borderRadius: '3px',
                               fontWeight: '600',
                             }}
                           >
-                            🔔 In-App Alert
+                            {notif.serviceType ? '🔔 Booking Alert' : '💬 Inquiry Alert'}
                           </span>
                         </div>
                       </div>

@@ -35,7 +35,6 @@ export default function Inquiries() {
   });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
   const [selectedInquiry, setSelectedInquiry] = useState(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [updatingNotes, setUpdatingNotes] = useState(false);
@@ -46,7 +45,6 @@ export default function Inquiries() {
       setLoading(true);
       const params = {};
       if (search && search.trim()) params.search = search.trim();
-      if (statusFilter && statusFilter !== 'All') params.status = statusFilter;
 
       const res = await api.get('/inquiries', { params });
       if (res.data) {
@@ -65,7 +63,7 @@ export default function Inquiries() {
 
   useEffect(() => {
     fetchInquiries();
-  }, [statusFilter]);
+  }, []);
 
   // Handle live search debounce
   useEffect(() => {
@@ -208,32 +206,25 @@ export default function Inquiries() {
         </div>
       )}
 
-      {/* KPI Stats Grid */}
-      <div className="stats-grid" style={{ marginBottom: '24px' }}>
+      {/* KPI Stats - Strictly 2 Cards Side-by-Side */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: '20px',
+          marginBottom: '24px',
+        }}
+      >
         <StatCard
           title="Total Inquiries"
-          value={stats.total}
-          subtitle="All customer messages"
+          value={stats.total || inquiries.length}
+          subtitle="All customer messages received"
           icon={MessageSquare}
           color="blue"
         />
         <StatCard
-          title="New Inquiries"
-          value={stats.new}
-          subtitle="Pending advisor review"
-          icon={Clock}
-          color="amber"
-        />
-        <StatCard
-          title="Contacted"
-          value={stats.contacted}
-          subtitle="Followed up with customer"
-          icon={Phone}
-          color="blue"
-        />
-        <StatCard
           title="Resolved"
-          value={stats.resolved}
+          value={stats.resolved || 0}
           subtitle="Successfully closed inquiries"
           icon={CheckCircle2}
           color="green"
@@ -305,53 +296,6 @@ export default function Inquiries() {
           </div>
         </div>
 
-        {/* Filter Pills */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '8px',
-            padding: '12px 20px',
-            borderBottom: '1px solid var(--border-color)',
-            background: 'rgba(255, 255, 255, 0.02)',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-          }}
-        >
-          <span style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <Filter size={13} /> Filter:
-          </span>
-          {['All', ...STATUS_OPTIONS].map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={`btn btn-sm ${statusFilter === status ? 'btn-primary' : 'btn-secondary'}`}
-              style={{
-                fontSize: '12px',
-                padding: '4px 12px',
-                height: '30px',
-                borderRadius: '6px',
-              }}
-            >
-              {status}
-              {status === 'New' && stats.new > 0 && (
-                <span
-                  style={{
-                    marginLeft: '6px',
-                    background: statusFilter === 'New' ? '#ffffff' : '#f97316',
-                    color: statusFilter === 'New' ? '#ea580c' : '#ffffff',
-                    padding: '1px 5px',
-                    borderRadius: '999px',
-                    fontSize: '10px',
-                    fontWeight: '800',
-                  }}
-                >
-                  {stats.new}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-
         {/* Content Table or Empty State */}
         {loading ? (
           <div className="empty-state" style={{ padding: '60px 0' }}>
@@ -363,8 +307,8 @@ export default function Inquiries() {
             <MessageSquare size={44} color="#64748b" style={{ opacity: 0.5, marginBottom: '12px' }} />
             <h4 style={{ color: '#e2e8f0', fontSize: '16px', fontWeight: '700' }}>No Inquiries Found</h4>
             <p style={{ color: '#94a3b8', fontSize: '13px', maxWidth: '400px', margin: '6px auto 0' }}>
-              {statusFilter !== 'All' || search
-                ? 'No inquiries match your current filter or search criteria.'
+              {search
+                ? 'No inquiries match your current search criteria.'
                 : 'Customer inquiries submitted via the public contact form will appear here in real time.'}
             </p>
           </div>
@@ -378,7 +322,6 @@ export default function Inquiries() {
                   <th>Service Centre</th>
                   <th>Inquiry Message</th>
                   <th>Received At</th>
-                  <th>Status</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
@@ -534,49 +477,28 @@ export default function Inquiries() {
                         </div>
                       </td>
 
-                      {/* Status Dropdown */}
-                      <td>
-                        <select
-                          value={inq.status}
-                          onChange={(e) => handleStatusChange(inq._id, e.target.value)}
-                          className="form-input"
-                          style={{
-                            padding: '4px 8px',
-                            fontSize: '12px',
-                            height: '28px',
-                            width: 'auto',
-                            fontWeight: '600',
-                            background:
-                              inq.status === 'New'
-                                ? 'rgba(245, 158, 11, 0.15)'
-                                : inq.status === 'Resolved'
-                                  ? 'rgba(16, 185, 129, 0.15)'
-                                  : 'rgba(56, 189, 248, 0.15)',
-                            borderColor:
-                              inq.status === 'New'
-                                ? 'rgba(245, 158, 11, 0.3)'
-                                : inq.status === 'Resolved'
-                                  ? 'rgba(16, 185, 129, 0.3)'
-                                  : 'rgba(56, 189, 248, 0.3)',
-                            color:
-                              inq.status === 'New'
-                                ? '#f59e0b'
-                                : inq.status === 'Resolved'
-                                  ? '#10b981'
-                                  : '#38bdf8',
-                          }}
-                        >
-                          {STATUS_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt} style={{ background: '#0f172a', color: '#ffffff' }}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-
                       {/* Actions */}
                       <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: '6px' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <button
+                            className={`btn btn-sm ${inq.status === 'Resolved' ? 'btn-success' : 'btn-secondary'}`}
+                            onClick={() => handleStatusChange(inq._id, inq.status === 'Resolved' ? 'New' : 'Resolved')}
+                            title={inq.status === 'Resolved' ? 'Mark as Open' : 'Mark as Resolved'}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              fontSize: '11px',
+                              padding: '4px 8px',
+                              background: inq.status === 'Resolved' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                              borderColor: inq.status === 'Resolved' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 255, 255, 0.12)',
+                              color: inq.status === 'Resolved' ? '#10b981' : '#94a3b8',
+                              fontWeight: '600',
+                            }}
+                          >
+                            <CheckCircle2 size={13} color={inq.status === 'Resolved' ? '#10b981' : '#94a3b8'} />
+                            <span>{inq.status === 'Resolved' ? 'Resolved' : 'Resolve'}</span>
+                          </button>
                           <button
                             className="btn btn-secondary btn-sm"
                             onClick={() => handleOpenDetail(inq)}
@@ -654,10 +576,10 @@ export default function Inquiries() {
 
                 <div>
                   <label style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '700' }}>
-                    Status
+                    Received Date
                   </label>
-                  <div style={{ marginTop: '2px' }}>
-                    {getStatusBadge(selectedInquiry.status)}
+                  <div style={{ marginTop: '2px', fontSize: '13px', color: '#cbd5e1' }}>
+                    {formatDate(selectedInquiry.createdAt)}
                   </div>
                 </div>
 
@@ -747,21 +669,23 @@ export default function Inquiries() {
                 </a>
               </div>
 
-              {/* Status Update & Internal Notes */}
+              {/* Resolution Action & Internal Notes */}
               <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '16px' }}>
-                <div className="form-group" style={{ marginBottom: '12px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: '600' }}>Change Workflow Status</label>
-                  <select
-                    className="form-input"
-                    value={selectedInquiry.status}
-                    onChange={(e) => handleStatusChange(selectedInquiry._id, e.target.value)}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', background: 'rgba(255, 255, 255, 0.03)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                  <div>
+                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#e2e8f0', display: 'block' }}>Resolution Status</span>
+                    <span style={{ fontSize: '11px', color: selectedInquiry.status === 'Resolved' ? '#10b981' : '#f59e0b', fontWeight: '600' }}>
+                      {selectedInquiry.status === 'Resolved' ? '✓ Resolved' : '● Open / Pending'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${selectedInquiry.status === 'Resolved' ? 'btn-secondary' : 'btn-primary'}`}
+                    onClick={() => handleStatusChange(selectedInquiry._id, selectedInquiry.status === 'Resolved' ? 'New' : 'Resolved')}
+                    style={{ fontSize: '12px', padding: '5px 12px' }}
                   >
-                    {STATUS_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
+                    {selectedInquiry.status === 'Resolved' ? 'Mark as Open' : 'Mark as Resolved'}
+                  </button>
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>

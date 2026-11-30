@@ -45,9 +45,9 @@ export default function Home() {
           }}
         />
         <ServicesSection onSelectService={handleSelectServiceFromCard} />
+        <AboutSection />
         <WhyChooseUs />
         <BookingSection preselectedService={selectedService} />
-        <AboutSection />
         <ContactSection />
       </main>
       <Footer />
