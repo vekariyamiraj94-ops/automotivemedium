@@ -50,8 +50,8 @@ const notificationSchema = new mongoose.Schema(
     },
     channel: {
       type: String,
-      enum: ['both', 'email', 'phone'],
-      default: 'both',
+      enum: ['both', 'email', 'phone', 'in-app'],
+      default: 'in-app',
     },
     recipientEmail: {
       type: String,

@@ -7,7 +7,6 @@ import { ServiceCentre } from '../models/ServiceCentre.js';
 import { ServicePackage } from '../models/ServicePackage.js';
 import { InventoryPart } from '../models/InventoryPart.js';
 import { sendBookingNotification } from '../services/notificationService.js';
-import { triggerAdminBookingSms } from '../services/smsService.js';
 
 // Helper to generate formatted booking number
 const generateBookingNumber = () => {
@@ -258,18 +257,11 @@ export const createBooking = async (req, res) => {
       })
       .populate('serviceCentre');
 
-    // Dispatch instant notification to Admin (SMS & Email according to preferences)
+    // Dispatch instant in-app notification to Admin Panel
     try {
       await sendBookingNotification(populated || booking);
     } catch (notifErr) {
       console.error('Non-blocking notification dispatch error:', notifErr.message);
-    }
-
-    // Trigger real MSG91 / Twilio SMS to Admin mobile
-    try {
-      await triggerAdminBookingSms(populated || booking);
-    } catch (smsErr) {
-      console.error('Non-blocking SMS trigger error:', smsErr.message);
     }
 
     res.status(201).json({

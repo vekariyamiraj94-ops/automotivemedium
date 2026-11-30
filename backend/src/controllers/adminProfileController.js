@@ -86,6 +86,8 @@ export const updateAdminProfile = async (req, res) => {
     if (name) user.name = name.trim();
     if (phone !== undefined) user.phone = phone.trim();
     if (avatar !== undefined) user.avatar = avatar;
+    if (req.body.language) user.language = req.body.language;
+    if (req.body.dateFormat) user.dateFormat = req.body.dateFormat;
 
     // Update Workshop Details (Primary Service Centre)
     if (workshopName !== undefined || workshopAddress !== undefined) {

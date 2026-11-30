@@ -435,51 +435,19 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
                           </a>
                         </div>
                         <div style={{ display: 'flex', gap: '4px' }}>
-                          {notif.channel === 'phone' && (
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                background: 'rgba(16, 185, 129, 0.15)',
-                                color: '#34d399',
-                                border: '1px solid rgba(16, 185, 129, 0.3)',
-                                padding: '1px 5px',
-                                borderRadius: '3px',
-                                fontWeight: '600',
-                              }}
-                            >
-                              📱 SMS Alert
-                            </span>
-                          )}
-                          {notif.channel === 'email' && (
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                background: 'rgba(56, 189, 248, 0.15)',
-                                color: '#38bdf8',
-                                border: '1px solid rgba(56, 189, 248, 0.3)',
-                                padding: '1px 5px',
-                                borderRadius: '3px',
-                                fontWeight: '600',
-                              }}
-                            >
-                              ✉️ Email Alert
-                            </span>
-                          )}
-                          {notif.channel === 'both' && (
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                background: 'rgba(249, 115, 22, 0.15)',
-                                color: '#f97316',
-                                border: '1px solid rgba(249, 115, 22, 0.3)',
-                                padding: '1px 5px',
-                                borderRadius: '3px',
-                                fontWeight: '600',
-                              }}
-                            >
-                              🔔 SMS + Email
-                            </span>
-                          )}
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              background: 'rgba(249, 115, 22, 0.15)',
+                              color: '#f97316',
+                              border: '1px solid rgba(249, 115, 22, 0.3)',
+                              padding: '1px 5px',
+                              borderRadius: '3px',
+                              fontWeight: '600',
+                            }}
+                          >
+                            🔔 In-App Alert
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -521,8 +489,8 @@ export default function Navbar({ title, subtitle, setActiveTab }) {
                     gap: '4px',
                   }}
                 >
-                  <Settings size={12} />
-                  <span>Alert Settings</span>
+                  <User size={12} />
+                  <span>Admin Profile</span>
                 </Link>
               </div>
             </div>

@@ -3,7 +3,6 @@ import {
   User,
   Shield,
   KeyRound,
-  Bell,
   Settings,
   Mail,
   Phone,
@@ -22,10 +21,6 @@ import {
   Globe,
   Lock,
   ArrowRight,
-  Send,
-  Smartphone,
-  MessageSquare,
-  Key,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -46,7 +41,7 @@ const PRESET_AVATARS = [
 export default function AdminProfile() {
   const { user, updateUser, logout } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'edit' | 'password' | 'settings' | 'security'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'edit' | 'password' | 'security'
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [alert, setAlert] = useState({ type: '', message: '' });
@@ -63,15 +58,6 @@ export default function AdminProfile() {
     createdAt: '',
     lastLogin: '',
     isActive: true,
-    notifications: {
-      emailNotifications: true,
-      bookingNotifications: true,
-      bookingChannel: 'both',
-      alertEmail: '',
-      alertPhone: '',
-      lowStockAlerts: true,
-      serviceUpdates: true,
-    },
     language: 'English',
     dateFormat: 'DD/MM/YYYY',
     serviceCentre: null,
@@ -86,6 +72,8 @@ export default function AdminProfile() {
     avatar: '',
     workshopName: '',
     workshopAddress: '',
+    language: 'English',
+    dateFormat: 'DD/MM/YYYY',
   });
 
   // Password change form state
@@ -99,76 +87,6 @@ export default function AdminProfile() {
     new: false,
     confirm: false,
   });
-
-  // Settings form state
-  const [settingsForm, setSettingsForm] = useState({
-    notifications: {
-      emailNotifications: true,
-      bookingNotifications: true,
-      bookingChannel: 'both',
-      alertEmail: '',
-      alertPhone: '',
-      smsProvider: 'fast2sms',
-      fast2smsApiKey: '',
-      twilioAccountSid: '',
-      twilioAuthToken: '',
-      twilioPhoneNumber: '',
-      lowStockAlerts: true,
-      serviceUpdates: true,
-    },
-    language: 'English',
-    dateFormat: 'DD/MM/YYYY',
-  });
-
-  const [testingSms, setTestingSms] = useState(false);
-  const [smsTestFeedback, setSmsTestFeedback] = useState(null);
-
-  const handleTestSms = async () => {
-    const phone = settingsForm.notifications.alertPhone;
-    if (!phone || !phone.trim()) {
-      setAlert({
-        type: 'error',
-        message: 'Please enter a valid Admin Mobile Number first.',
-      });
-      return;
-    }
-    const cleaned = phone.replace(/[^0-9]/g, '');
-    const digits =
-      cleaned.length === 12 && cleaned.startsWith('91')
-        ? cleaned.slice(2)
-        : cleaned.length === 11 && cleaned.startsWith('0')
-          ? cleaned.slice(1)
-          : cleaned;
-    if (digits.length !== 10 || !/^[6-9]\d{9}$/.test(digits)) {
-      setAlert({
-        type: 'error',
-        message:
-          'Admin mobile number must be a valid 10-digit Indian number starting with 6, 7, 8, or 9 (e.g. +91 98765 43210).',
-      });
-      return;
-    }
-
-    try {
-      setTestingSms(true);
-      setSmsTestFeedback(null);
-      const res = await api.post('/notifications/test-sms', {
-        phone: `+91${digits}`,
-      });
-      setSmsTestFeedback({
-        type: 'success',
-        message: res.message || 'Real test SMS dispatched to your phone!',
-      });
-    } catch (err) {
-      setSmsTestFeedback({
-        type: 'error',
-        message:
-          err.message ||
-          'Failed to dispatch test SMS. Please ensure MSG91 credentials are configured in backend environment variables.',
-      });
-    } finally {
-      setTestingSms(false);
-    }
-  };
 
   // Logout modal state
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -197,22 +115,6 @@ export default function AdminProfile() {
           avatar: data.avatar || '👨‍💼',
           workshopName: data.serviceCentre?.name || 'Automotivemedium Central Service Centre',
           workshopAddress: data.serviceCentre?.address || 'Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat',
-        });
-        setSettingsForm({
-          notifications: {
-            emailNotifications: data.notifications?.emailNotifications ?? true,
-            bookingNotifications: data.notifications?.bookingNotifications ?? true,
-            bookingChannel: data.notifications?.bookingChannel || 'both',
-            alertEmail: data.notifications?.alertEmail || data.email || '',
-            alertPhone: data.notifications?.alertPhone || data.phone || '',
-            smsProvider: data.notifications?.smsProvider || 'fast2sms',
-            fast2smsApiKey: data.notifications?.fast2smsApiKey || '',
-            twilioAccountSid: data.notifications?.twilioAccountSid || '',
-            twilioAuthToken: data.notifications?.twilioAuthToken || '',
-            twilioPhoneNumber: data.notifications?.twilioPhoneNumber || '',
-            lowStockAlerts: data.notifications?.lowStockAlerts ?? true,
-            serviceUpdates: data.notifications?.serviceUpdates ?? true,
-          },
           language: data.language || 'English',
           dateFormat: data.dateFormat || 'DD/MM/YYYY',
         });
@@ -238,6 +140,8 @@ export default function AdminProfile() {
           avatar: user.avatar || '👨‍💼',
           workshopName: user.serviceCentre?.name || 'Automotivemedium Central Service Centre',
           workshopAddress: user.serviceCentre?.address || 'Near Iskcon Cross Roads, SG Highway, Ahmedabad, Gujarat',
+          language: 'English',
+          dateFormat: 'DD/MM/YYYY',
         });
       }
     } finally {
@@ -326,47 +230,6 @@ export default function AdminProfile() {
       }
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'Password update failed.' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Handle Settings submission
-  const handleUpdateSettings = async (e) => {
-    e.preventDefault();
-    const phone = settingsForm.notifications.alertPhone;
-    if (phone && phone.trim()) {
-      const cleaned = phone.replace(/[^0-9]/g, '');
-      const digits =
-        cleaned.length === 12 && cleaned.startsWith('91')
-          ? cleaned.slice(2)
-          : cleaned.length === 11 && cleaned.startsWith('0')
-            ? cleaned.slice(1)
-            : cleaned;
-      if (digits.length !== 10 || !/^[6-9]\d{9}$/.test(digits)) {
-        setAlert({
-          type: 'error',
-          message:
-            'Admin mobile number must be a valid 10-digit Indian number starting with 6, 7, 8, or 9 (e.g. +91 98765 43210).',
-        });
-        return;
-      }
-    }
-
-    try {
-      setLoading(true);
-      const res = await api.put('/admin/settings', settingsForm);
-      if (res.success) {
-        setAlert({ type: 'success', message: 'Account preferences updated and saved!' });
-        setProfile((prev) => ({
-          ...prev,
-          notifications: res.data.notifications,
-          language: res.data.language,
-          dateFormat: res.data.dateFormat,
-        }));
-      }
-    } catch (err) {
-      setAlert({ type: 'error', message: err.message || 'Failed to save settings.' });
     } finally {
       setLoading(false);
     }
@@ -490,13 +353,6 @@ export default function AdminProfile() {
         >
           <KeyRound size={16} />
           <span>Change Password</span>
-        </button>
-        <button
-          className={`profile-tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
-          onClick={() => setActiveTab('settings')}
-        >
-          <Bell size={16} />
-          <span>Notifications & Settings</span>
         </button>
         <button
           className={`profile-tab-btn ${activeTab === 'security' ? 'active' : ''}`}
@@ -708,6 +564,31 @@ export default function AdminProfile() {
                   Primary workshop location displayed on customer website contact section & footer.
                 </small>
               </div>
+              <div className="form-group">
+                <label>System Language</label>
+                <select
+                  className="form-input"
+                  value={editForm.language}
+                  onChange={(e) => setEditForm({ ...editForm, language: e.target.value })}
+                >
+                  <option value="English">English (United Kingdom / India)</option>
+                  <option value="Hindi">हिन्दी (Hindi)</option>
+                  <option value="Gujarati">ગુજરાતી (Gujarati)</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Date Format</label>
+                <select
+                  className="form-input"
+                  value={editForm.dateFormat}
+                  onChange={(e) => setEditForm({ ...editForm, dateFormat: e.target.value })}
+                >
+                  <option value="DD/MM/YYYY">DD/MM/YYYY (Standard Indian - 25/11/2026)</option>
+                  <option value="MM/DD/YYYY">MM/DD/YYYY (US Format - 11/25/2026)</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD (ISO Format - 2026-11-25)</option>
+                </select>
+              </div>
             </div>
 
             <div className="form-actions-bar">
@@ -866,527 +747,6 @@ export default function AdminProfile() {
               <button type="submit" className="btn btn-primary" disabled={loading}>
                 {loading ? <span className="spinner-sm"></span> : <KeyRound size={16} />}
                 <span>Save New Password</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* TAB 4: SETTINGS & NOTIFICATIONS */}
-      {activeTab === 'settings' && (
-        <div className="profile-section-card">
-          <div className="card-header">
-            <div className="card-title">
-              <h3>Notification & Regional Preferences</h3>
-              <p>Configure automated system alerts and localization preferences</p>
-            </div>
-          </div>
-
-          <form onSubmit={handleUpdateSettings} className="profile-form">
-            <h4 className="settings-subheading">Workshop Alerts & Notifications</h4>
-            <div className="settings-toggle-list">
-              <div className="toggle-row">
-                <div className="toggle-info">
-                  <strong>Email Notifications</strong>
-                  <p>Receive executive activity summaries and daily workshop KPI reports via email.</p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={settingsForm.notifications.emailNotifications}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        notifications: {
-                          ...settingsForm.notifications,
-                          emailNotifications: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  <span className="slider"></span>
-                </label>
-              </div>
-
-              <div className="toggle-row">
-                <div className="toggle-info">
-                  <strong>Booking & Job Card Alerts</strong>
-                  <p>Get real-time alerts whenever a customer books a new car service or inspection.</p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={settingsForm.notifications.bookingNotifications}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        notifications: {
-                          ...settingsForm.notifications,
-                          bookingNotifications: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  <span className="slider"></span>
-                </label>
-              </div>
-
-              <div className="toggle-row">
-                <div className="toggle-info">
-                  <strong>Low Stock Inventory Alerts</strong>
-                  <p>Trigger automatic alerts when critical spare parts drop below safety thresholds.</p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={settingsForm.notifications.lowStockAlerts}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        notifications: {
-                          ...settingsForm.notifications,
-                          lowStockAlerts: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  <span className="slider"></span>
-                </label>
-              </div>
-
-              <div className="toggle-row">
-                <div className="toggle-info">
-                  <strong>Service Workflow Updates</strong>
-                  <p>Receive notifications when job stages transition from Booked to Inspection or Completed.</p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={settingsForm.notifications.serviceUpdates}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        notifications: {
-                          ...settingsForm.notifications,
-                          serviceUpdates: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  <span className="slider"></span>
-                </label>
-              </div>
-            </div>
-
-            {/* Dedicated Service Booking Intake Notification Preferences */}
-            <div
-              className="booking-alert-preferences-box"
-              style={{
-                marginTop: '20px',
-                padding: '20px',
-                borderRadius: '12px',
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                <span style={{ fontSize: '22px' }}>🔔</span>
-                <div>
-                  <strong style={{ fontSize: '15px', color: '#ffffff' }}>
-                    Service Booking Alert Destination & Channel Preference
-                  </strong>
-                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#cbd5e1' }}>
-                    Select whether customer service booking notifications (customer name, phone, car name, plate & service type) should be sent to your Phone Number, Email, or Both.
-                  </p>
-                </div>
-              </div>
-
-              {/* 3 Channel Selection Cards */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                  gap: '12px',
-                  marginTop: '16px',
-                  marginBottom: '16px',
-                }}
-              >
-                <div
-                  className={`channel-card ${settingsForm.notifications.bookingChannel === 'both' ? 'active' : ''}`}
-                  onClick={() =>
-                    setSettingsForm({
-                      ...settingsForm,
-                      notifications: { ...settingsForm.notifications, bookingChannel: 'both' },
-                    })
-                  }
-                  style={{
-                    padding: '14px',
-                    borderRadius: '10px',
-                    border:
-                      settingsForm.notifications.bookingChannel === 'both'
-                        ? '2px solid #f97316'
-                        : '1px solid rgba(255, 255, 255, 0.1)',
-                    background:
-                      settingsForm.notifications.bookingChannel === 'both' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginBottom: '6px',
-                    }}
-                  >
-                    <span style={{ fontSize: '18px' }}>🔔</span>
-                    {settingsForm.notifications.bookingChannel === 'both' && (
-                      <span
-                        style={{
-                          fontSize: '10px',
-                          fontWeight: '700',
-                          color: '#f97316',
-                          background: 'rgba(249, 115, 22, 0.2)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        ACTIVE
-                      </span>
-                    )}
-                  </div>
-                  <strong style={{ display: 'block', fontSize: '13px', color: '#ffffff' }}>
-                    Both Phone & Email
-                  </strong>
-                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                    SMS to phone + Full email alert
-                  </span>
-                </div>
-
-                <div
-                  className={`channel-card ${settingsForm.notifications.bookingChannel === 'phone' ? 'active' : ''}`}
-                  onClick={() =>
-                    setSettingsForm({
-                      ...settingsForm,
-                      notifications: { ...settingsForm.notifications, bookingChannel: 'phone' },
-                    })
-                  }
-                  style={{
-                    padding: '14px',
-                    borderRadius: '10px',
-                    border:
-                      settingsForm.notifications.bookingChannel === 'phone'
-                        ? '2px solid #f97316'
-                        : '1px solid rgba(255, 255, 255, 0.1)',
-                    background:
-                      settingsForm.notifications.bookingChannel === 'phone' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginBottom: '6px',
-                    }}
-                  >
-                    <span style={{ fontSize: '18px' }}>📱</span>
-                    {settingsForm.notifications.bookingChannel === 'phone' && (
-                      <span
-                        style={{
-                          fontSize: '10px',
-                          fontWeight: '700',
-                          color: '#f97316',
-                          background: 'rgba(249, 115, 22, 0.2)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        ACTIVE
-                      </span>
-                    )}
-                  </div>
-                  <strong style={{ display: 'block', fontSize: '13px', color: '#ffffff' }}>
-                    Phone Number Only
-                  </strong>
-                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                    Instant SMS alert to Admin phone
-                  </span>
-                </div>
-
-                <div
-                  className={`channel-card ${settingsForm.notifications.bookingChannel === 'email' ? 'active' : ''}`}
-                  onClick={() =>
-                    setSettingsForm({
-                      ...settingsForm,
-                      notifications: { ...settingsForm.notifications, bookingChannel: 'email' },
-                    })
-                  }
-                  style={{
-                    padding: '14px',
-                    borderRadius: '10px',
-                    border:
-                      settingsForm.notifications.bookingChannel === 'email'
-                        ? '2px solid #f97316'
-                        : '1px solid rgba(255, 255, 255, 0.1)',
-                    background:
-                      settingsForm.notifications.bookingChannel === 'email' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginBottom: '6px',
-                    }}
-                  >
-                    <span style={{ fontSize: '18px' }}>✉️</span>
-                    {settingsForm.notifications.bookingChannel === 'email' && (
-                      <span
-                        style={{
-                          fontSize: '10px',
-                          fontWeight: '700',
-                          color: '#f97316',
-                          background: 'rgba(249, 115, 22, 0.2)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        ACTIVE
-                      </span>
-                    )}
-                  </div>
-                  <strong style={{ display: 'block', fontSize: '13px', color: '#ffffff' }}>
-                    Email Only
-                  </strong>
-                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                    HTML intake job card to Admin email
-                  </span>
-                </div>
-              </div>
-
-              {/* Destination inputs */}
-              <div className="form-grid-2" style={{ marginTop: '12px' }}>
-                {(settingsForm.notifications.bookingChannel === 'both' ||
-                  settingsForm.notifications.bookingChannel === 'phone') && (
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label style={{ fontSize: '12px', fontWeight: '600' }}>
-                      Admin Mobile Number for SMS / Phone Alerts
-                    </label>
-                    <input
-                      type="tel"
-                      className="form-input"
-                      placeholder="e.g. +91 98765 43210"
-                      value={settingsForm.notifications.alertPhone}
-                      onChange={(e) =>
-                        setSettingsForm({
-                          ...settingsForm,
-                          notifications: {
-                            ...settingsForm.notifications,
-                            alertPhone: e.target.value,
-                          },
-                        })
-                      }
-                    />
-                    <small className="form-helper" style={{ fontSize: '11px', color: '#64748b' }}>
-                      Customer details & booked service will be messaged to this number.
-                    </small>
-                  </div>
-                )}
-
-                {(settingsForm.notifications.bookingChannel === 'both' ||
-                  settingsForm.notifications.bookingChannel === 'email') && (
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label style={{ fontSize: '12px', fontWeight: '600' }}>
-                      Admin Email Address for Booking Notifications
-                    </label>
-                    <input
-                      type="email"
-                      className="form-input"
-                      placeholder="e.g. admin@automotivemedium.com"
-                      value={settingsForm.notifications.alertEmail}
-                      onChange={(e) =>
-                        setSettingsForm({
-                          ...settingsForm,
-                          notifications: {
-                            ...settingsForm.notifications,
-                            alertEmail: e.target.value,
-                          },
-                        })
-                      }
-                    />
-                    <small className="form-helper" style={{ fontSize: '11px', color: '#64748b' }}>
-                      Complete service intake job card will be delivered to this email.
-                    </small>
-                  </div>
-                )}
-              </div>
-
-              {/* Real-Time SMS Gateway Provider Settings (MSG91 Preferred for India) */}
-              {(settingsForm.notifications.bookingChannel === 'both' ||
-                settingsForm.notifications.bookingChannel === 'phone') && (
-                <div
-                  style={{
-                    marginTop: '16px',
-                    padding: '18px',
-                    borderRadius: '10px',
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginBottom: '12px',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Smartphone size={18} color="#f97316" />
-                      <strong style={{ fontSize: '14px', color: '#ffffff' }}>
-                        Admin Booking SMS Notification Gateway (MSG91 / Twilio)
-                      </strong>
-                    </div>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        background: 'rgba(249, 115, 22, 0.2)',
-                        color: '#f97316',
-                        padding: '2px 8px',
-                        borderRadius: '999px',
-                        fontWeight: '700',
-                      }}
-                    >
-                      MSG91 India Official
-                    </span>
-                  </div>
-
-                  <p style={{ fontSize: '12px', color: '#cbd5e1', margin: '0 0 14px', lineHeight: 1.5 }}>
-                    Real-time carrier SMS notifications are dispatched directly to the admin phone via <strong>MSG91</strong> (India's leading enterprise SMS gateway) with Twilio fallback. SMS reaches your actual mobile inbox even when the browser is closed or your phone is locked.
-                  </p>
-
-                  <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={testingSms || !settingsForm.notifications.alertPhone}
-                      onClick={handleTestSms}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '8px 16px',
-                        fontWeight: '600',
-                      }}
-                    >
-                      {testingSms ? <span className="spinner-sm"></span> : <Send size={14} />}
-                      <span>Send Test SMS to Admin Phone</span>
-                    </button>
-                    <span style={{ fontSize: '11px', color: '#64748b', alignSelf: 'center' }}>
-                      Will send test booking message to: <strong>{settingsForm.notifications.alertPhone || 'No phone set'}</strong>
-                    </span>
-                  </div>
-
-                  {smsTestFeedback && (
-                    <div
-                      style={{
-                        padding: '10px 14px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        background:
-                          smsTestFeedback.type === 'success' ? '#f0fdf4' : '#fef2f2',
-                        border: `1px solid ${
-                          smsTestFeedback.type === 'success' ? '#bbf7d0' : '#fecaca'
-                        }`,
-                        color:
-                          smsTestFeedback.type === 'success' ? '#166534' : '#991b1b',
-                        marginTop: '12px',
-                      }}
-                    >
-                      {smsTestFeedback.type === 'success' ? (
-                        <CheckCircle2 size={16} />
-                      ) : (
-                        <AlertCircle size={16} />
-                      )}
-                      <span>{smsTestFeedback.message}</span>
-                    </div>
-                  )}
-
-                  <div
-                    style={{
-                      marginTop: '14px',
-                      padding: '10px 12px',
-                      background: '#f8fafc',
-                      borderRadius: '6px',
-                      border: '1px solid #e2e8f0',
-                      fontSize: '11px',
-                      color: '#64748b',
-                    }}
-                  >
-                    <strong>Secure Backend Gateway Configuration:</strong> Credentials (<code>MSG91_AUTH_KEY</code>, <code>MSG91_SENDER_ID</code>, <code>MSG91_TEMPLATE_ID</code>, <code>SMS_ENABLED</code>) are managed exclusively through backend environment variables for enterprise-grade security.
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <h4 className="settings-subheading" style={{ marginTop: '28px' }}>
-              Regional & Display Preferences
-            </h4>
-            <div className="form-grid-2">
-              <div className="form-group">
-                <label>Language Preference</label>
-                <select
-                  className="form-input"
-                  value={settingsForm.language}
-                  onChange={(e) =>
-                    setSettingsForm({ ...settingsForm, language: e.target.value })
-                  }
-                >
-                  <option value="English">English (United Kingdom / India)</option>
-                  <option value="Hindi">हिन्दी (Hindi)</option>
-                  <option value="Gujarati">ગુજરાતી (Gujarati)</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>Date Format Preference</label>
-                <select
-                  className="form-input"
-                  value={settingsForm.dateFormat}
-                  onChange={(e) =>
-                    setSettingsForm({ ...settingsForm, dateFormat: e.target.value })
-                  }
-                >
-                  <option value="DD/MM/YYYY">DD/MM/YYYY (Standard Indian - 25/11/2026)</option>
-                  <option value="MM/DD/YYYY">MM/DD/YYYY (US Format - 11/25/2026)</option>
-                  <option value="YYYY-MM-DD">YYYY-MM-DD (ISO Format - 2026-11-25)</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="form-actions-bar">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setActiveTab('overview')}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={loading}>
-                {loading ? <span className="spinner-sm"></span> : <Save size={16} />}
-                <span>Save Preferences</span>
               </button>
             </div>
           </form>

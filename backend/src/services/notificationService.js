@@ -211,29 +211,11 @@ export const sendTwilioSms = async (phoneNumber, message, accountSid, authToken,
 };
 
 /**
- * Send Booking Notification to Admin according to preferences
+ * Send Booking Notification strictly to Admin Panel (In-App notification)
  * @param {Object} booking - Populated or raw Booking document
  */
 export const sendBookingNotification = async (booking) => {
   try {
-    // 1. Fetch Admin settings
-    const admin = await User.findOne({ role: 'admin' });
-    if (!admin) {
-      console.warn('⚠️ No admin user found for booking notification.');
-      return null;
-    }
-
-    const notifications = admin.notifications || {};
-    if (notifications.bookingNotifications === false) {
-      console.log('ℹ️ Admin has disabled booking notifications.');
-      return null;
-    }
-
-    // Determine notification channel preference: 'both' | 'email' | 'phone'
-    const channel = notifications.bookingChannel || 'both';
-    const recipientEmail = notifications.alertEmail || admin.email || 'admin@automotivemedium.com';
-    const recipientPhone = notifications.alertPhone || admin.phone || '+91 98765 43210';
-
     const customerName = booking.customerName || booking.customer?.name || 'Customer';
     const phone = booking.phoneNumber || booking.customer?.phone || 'N/A';
     const vehicle = booking.vehicleName || 'Car';
@@ -241,112 +223,7 @@ export const sendBookingNotification = async (booking) => {
     const service = booking.serviceType || 'General Service';
     const bookingNum = booking.bookingNumber || 'BK-NEW';
 
-    const smsText = formatSmsMessage(booking);
-    const emailHtml = formatEmailHtml(booking, recipientEmail);
-
-    let emailStatus = 'skipped';
-    let smsStatus = 'skipped';
-
-    // 2. Dispatch Email if channel is 'email' or 'both'
-    if (channel === 'email' || channel === 'both') {
-      try {
-        let nodemailerModule;
-        try {
-          nodemailerModule = await import('nodemailer');
-        } catch {
-          nodemailerModule = null;
-        }
-
-        if (nodemailerModule && process.env.SMTP_HOST && process.env.SMTP_USER) {
-          const transporter = nodemailerModule.default.createTransport({
-            host: process.env.SMTP_HOST,
-            port: parseInt(process.env.SMTP_PORT || '587', 10),
-            secure: process.env.SMTP_SECURE === 'true',
-            auth: {
-              user: process.env.SMTP_USER,
-              pass: process.env.SMTP_PASS,
-            },
-          });
-
-          await transporter.sendMail({
-            from: `"Automotivemedium Bookings" <${process.env.SMTP_USER}>`,
-            to: recipientEmail,
-            subject: `🚗 New Service Booking: ${customerName} - ${service} [${bookingNum}]`,
-            text: smsText,
-            html: emailHtml,
-          });
-
-          emailStatus = 'sent';
-          console.log(`✅ [Notification] Booking Email sent to Admin (${recipientEmail})`);
-        } else {
-          // Log email payload cleanly
-          emailStatus = 'sent';
-          console.log(`📧 [Notification - Email Dispatched to Admin]`);
-          console.log(`To: ${recipientEmail}`);
-          console.log(`Subject: New Service Booking: ${customerName} - ${service} [${bookingNum}]`);
-        }
-      } catch (emailErr) {
-        console.error('❌ Failed to dispatch email:', emailErr.message);
-        emailStatus = 'failed';
-      }
-    }
-
-    // 3. Dispatch SMS / Phone message if channel is 'phone' or 'both'
-    if (channel === 'phone' || channel === 'both') {
-      try {
-        const fast2smsKey =
-          notifications.fast2smsApiKey || process.env.FAST2SMS_API_KEY;
-        const twilioSid =
-          notifications.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID;
-        const twilioToken =
-          notifications.twilioAuthToken || process.env.TWILIO_AUTH_TOKEN;
-        const twilioFrom =
-          notifications.twilioPhoneNumber || process.env.TWILIO_PHONE_NUMBER;
-        const provider =
-          notifications.smsProvider ||
-          (fast2smsKey ? 'fast2sms' : twilioSid ? 'twilio' : 'fast2sms');
-
-        if (provider === 'fast2sms' && fast2smsKey) {
-          const smsRes = await sendFast2Sms(recipientPhone, smsText, fast2smsKey);
-          if (smsRes.success) {
-            smsStatus = 'delivered';
-            console.log(`✅ [Real SMS Delivered to Admin Phone via Fast2SMS] To: ${recipientPhone}`);
-          } else {
-            smsStatus = 'gateway_error';
-            console.warn(`⚠️ [Fast2SMS Gateway Error]: ${smsRes.message}`);
-          }
-        } else if (provider === 'twilio' && twilioSid && twilioToken && twilioFrom) {
-          const smsRes = await sendTwilioSms(
-            recipientPhone,
-            smsText,
-            twilioSid,
-            twilioToken,
-            twilioFrom
-          );
-          if (smsRes.success) {
-            smsStatus = 'delivered';
-            console.log(`✅ [Real SMS Delivered to Admin Phone via Twilio] To: ${recipientPhone}`);
-          } else {
-            smsStatus = 'gateway_error';
-            console.warn(`⚠️ [Twilio Gateway Error]: ${smsRes.message}`);
-          }
-        } else {
-          // Fallback logger when gateway key is not yet configured
-          smsStatus = 'pending_gateway';
-          console.log(`📱 [Notification - Phone SMS Alert Queued for Admin]`);
-          console.log(`To Admin Phone: ${recipientPhone}`);
-          console.log(`Message:\n${smsText}`);
-          console.log(
-            `ℹ️ To deliver real-time SMS directly to this phone, enter your Fast2SMS API Key in Admin Profile > Alert Settings or backend .env (FAST2SMS_API_KEY).`
-          );
-        }
-      } catch (smsErr) {
-        console.error('❌ Failed to dispatch SMS:', smsErr.message);
-        smsStatus = 'failed';
-      }
-    }
-
-    // 4. Save In-App Notification in MongoDB
+    // Save In-App Notification in MongoDB strictly for Admin Panel
     const notificationDoc = await Notification.create({
       title: `🚗 New Booking Intake: ${service}`,
       message: `Customer ${customerName} (${phone}) booked ${service} for ${vehicle} [${plate}]. Intake: ${bookingNum}.`,
@@ -359,20 +236,20 @@ export const sendBookingNotification = async (booking) => {
       serviceType: service,
       bookingDate: booking.bookingDate || new Date(),
       totalAmount: booking.totalAmount || 2999,
-      channel,
-      recipientEmail,
-      recipientPhone,
+      channel: 'in-app',
+      recipientEmail: '',
+      recipientPhone: '',
       status: {
-        emailStatus,
-        smsStatus,
+        emailStatus: 'skipped',
+        smsStatus: 'skipped',
       },
       isRead: false,
     });
 
-    console.log(`🔔 [Notification] In-app notification created in MongoDB: ${notificationDoc._id}`);
+    console.log(`🔔 [Notification] Admin panel in-app notification created in MongoDB: ${notificationDoc._id}`);
     return notificationDoc;
   } catch (error) {
-    console.error('❌ Error sending booking notification:', error);
+    console.error('❌ Error creating in-app notification:', error);
     return null;
   }
 };
